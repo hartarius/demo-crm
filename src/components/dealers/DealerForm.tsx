@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { Crosshair, Link2, Loader2, LocateFixed, Save, X } from "lucide-react";
-import { geocodeDealerAddress, saveDealer, searchCustomersForDealer, type DealerFormState } from "@/app/(app)/bayiler/actions";
+import { geocodeDealerAddress, saveDealer, searchCustomersForDealer, type DealerFormState } from "@/app/(app)/dealers/actions";
 import { accuracyMeta } from "@/lib/dealer-meta";
 
 const DealerPickMap = dynamic(() => import("./DealerPickMap"), {
@@ -57,7 +57,7 @@ export function DealerForm({ initial = {}, cities = [] }: { initial?: DealerForm
   const pick = (p: { lat: number; lng: number }) => {
     setPos({ lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) });
     setAcc("manual");
-    setSrc("elle");
+    setSrc("manual");
     setGeoMsg(null);
   };
   const findAddress = () =>
@@ -67,9 +67,9 @@ export function DealerForm({ initial = {}, cities = [] }: { initial?: DealerForm
       if (r.ok) {
         setPos({ lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6) });
         setAcc(r.accuracy);
-        setSrc("il-merkezi");
+        setSrc("province-center");
         setVersion((v) => v + 1);
-        setGeoMsg(`Bulundu: ${r.display}`);
+        setGeoMsg(`Found: ${r.display}`);
       } else setGeoMsg(r.error);
     });
   const m = accuracyMeta(acc);
@@ -85,46 +85,46 @@ export function DealerForm({ initial = {}, cities = [] }: { initial?: DealerForm
 
       <div className="card grid content-start gap-4 p-5 sm:grid-cols-2 sm:p-6">
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="name">Bayi adı *</label>
-          <input id="name" name="name" required defaultValue={initial.name} className="input text-base" placeholder="Örn. Numune Oto" />
+          <label className="label" htmlFor="name">Dealer name *</label>
+          <input id="name" name="name" required defaultValue={initial.name} className="input text-base" placeholder="E.g. Specimen Auto" />
           <Err msg={fe.name} />
         </div>
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="title">Ünvan</label>
+          <label className="label" htmlFor="title">Title</label>
           <input id="title" name="title" defaultValue={initial.title ?? ""} className="input" />
         </div>
         <div>
-          <label className="label" htmlFor="contact">Yetkili</label>
+          <label className="label" htmlFor="contact">Contact</label>
           <input id="contact" name="contact" defaultValue={initial.contact ?? ""} className="input" />
         </div>
         <div>
-          <label className="label" htmlFor="phone">Telefon</label>
+          <label className="label" htmlFor="phone">Phone</label>
           <input id="phone" name="phone" defaultValue={initial.phone ?? ""} className="input" inputMode="tel" placeholder="0555 000 00 00" />
           <Err msg={fe.phone} />
         </div>
         <div>
-          <label className="label" htmlFor="city">İl</label>
+          <label className="label" htmlFor="city">Province</label>
           <input id="city" name="city" list="dealer-cities" value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} className="input" />
           <datalist id="dealer-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
         </div>
         <div>
-          <label className="label" htmlFor="district">İlçe</label>
+          <label className="label" htmlFor="district">District</label>
           <input id="district" name="district" value={addr.district} onChange={(e) => setAddr({ ...addr, district: e.target.value })} className="input" />
         </div>
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="address">Adres</label>
+          <label className="label" htmlFor="address">Address</label>
           <textarea id="address" name="address" rows={2} value={addr.address} onChange={(e) => setAddr({ ...addr, address: e.target.value })} className="input" />
         </div>
         <div className="sm:col-span-2">
-          <label className="label">Bağlı CRM müşterisi</label>
+          <label className="label">Linked CRM customer</label>
           {customer ? (
             <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm ring-1 ring-brand-200 dark:bg-brand-500/10 dark:ring-brand-500/30">
               <span className="flex min-w-0 items-center gap-2"><Link2 className="h-4 w-4 shrink-0 text-brand-600" /><span className="truncate">{customer.name}</span></span>
-              <button type="button" onClick={() => setCustomer(null)} className="rounded p-1 text-zinc-500 hover:text-zinc-800" aria-label="Bağlantıyı kaldır"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setCustomer(null)} className="rounded p-1 text-zinc-500 hover:text-zinc-800" aria-label="Remove link"><X className="h-4 w-4" /></button>
             </div>
           ) : (
             <div className="relative">
-              <input value={cq} onChange={(e) => setCq(e.target.value)} className="input" placeholder="Müşteri adı veya telefon ile ara…" />
+              <input value={cq} onChange={(e) => setCq(e.target.value)} className="input" placeholder="Search by customer name or phone…" />
               {results.length > 0 && (
                 <div className="absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
                   {results.map((r) => (
@@ -136,41 +136,41 @@ export function DealerForm({ initial = {}, cities = [] }: { initial?: DealerForm
               )}
             </div>
           )}
-          <p className="mt-1 text-xs text-zinc-400">Haritadaki satış özeti bu müşterinin faturalarından hesaplanır.</p>
+          <p className="mt-1 text-xs text-zinc-400">The map&apos;s sales summary is calculated from this customer&apos;s invoices.</p>
         </div>
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="mapsUrl">Google Haritalar bağlantısı</label>
+          <label className="label" htmlFor="mapsUrl">Google Maps link</label>
           <input id="mapsUrl" name="mapsUrl" defaultValue={initial.mapsUrl ?? ""} className="input" placeholder="https://maps.google.com/…" />
           <Err msg={fe.mapsUrl} />
         </div>
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="notes">Notlar</label>
+          <label className="label" htmlFor="notes">Notes</label>
           <textarea id="notes" name="notes" rows={3} defaultValue={initial.notes ?? ""} className="input" />
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" name="active" defaultChecked={initial.active ?? true} className="h-4 w-4 accent-brand-500" /> Aktif bayi (haritada varsayılan olarak gösterilir)
+          <input type="checkbox" name="active" defaultChecked={initial.active ?? true} className="h-4 w-4 accent-brand-500" /> Active dealer (shown on the map by default)
         </label>
       </div>
 
       <div className="card flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-sm font-medium">Konum</div>
-            <div className="text-xs text-zinc-500">Haritaya tıklayın veya işareti sürükleyin.</div>
+            <div className="text-sm font-medium">Location</div>
+            <div className="text-xs text-zinc-500">Click the map or drag the pin.</div>
           </div>
           <button type="button" onClick={findAddress} disabled={geoPending || !(addr.address || addr.district || addr.city)} className="btn-secondary">
-            {geoPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Adresten bul
+            {geoPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />} Find from address
           </button>
         </div>
         <div className="relative isolate h-[45vh] min-h-72 overflow-hidden rounded-xl ring-1 ring-zinc-200 dark:ring-zinc-800 lg:h-auto lg:flex-1">
           <DealerPickMap value={pos} version={version} onPick={pick} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-          <span className="flex items-center gap-1.5"><Crosshair className="h-3.5 w-3.5" /> {pos ? `${pos.lat}, ${pos.lng}` : "Konum seçilmedi"}</span>
+          <span className="flex items-center gap-1.5"><Crosshair className="h-3.5 w-3.5" /> {pos ? `${pos.lat}, ${pos.lng}` : "No location picked"}</span>
           {pos && (
             <span className="flex items-center gap-2">
               <span className="flex items-center gap-1" title={m.hint}><span className="h-2 w-2 rounded-full" style={{ background: m.color }} /> {m.label}</span>
-              <button type="button" onClick={() => { setPos(null); setAcc("none"); setSrc(""); }} className="text-zinc-400 hover:text-red-600">Konumu temizle</button>
+              <button type="button" onClick={() => { setPos(null); setAcc("none"); setSrc(""); }} className="text-zinc-400 hover:text-red-600">Clear location</button>
             </span>
           )}
         </div>
@@ -181,7 +181,7 @@ export function DealerForm({ initial = {}, cities = [] }: { initial?: DealerForm
       {state.error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300 lg:col-span-2">{state.error}</p>}
       <div className="flex justify-end gap-2 lg:col-span-2">
         <button className="btn-primary" disabled={pending}>
-          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save
         </button>
       </div>
     </form>

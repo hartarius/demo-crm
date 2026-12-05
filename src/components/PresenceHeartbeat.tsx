@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { PRESENCE_HEARTBEAT_MS } from "@/lib/presence";
 
-/** Giriş yapmış her sayfada görünürken ~30 sn'de bir heartbeat; gizlenince / çıkışta offline beacon. */
+/** While visible, a heartbeat every ~30 s on every signed-in page; an offline beacon on hide/leave. */
 export function PresenceHeartbeat() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -46,8 +46,8 @@ export function PresenceHeartbeat() {
         start();
       } else {
         stop();
-        // Sekme gizlenince hemen offline demiyoruz; 90 sn sonra düşer.
-        // Kullanıcı sekmeyi kapatırsa pagehide beacon'ı çalışır.
+        // We don't go offline the moment the tab hides; presence drops after 90 s.
+        // If the user closes the tab, the pagehide beacon fires.
       }
     };
 

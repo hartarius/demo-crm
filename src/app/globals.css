@@ -20,19 +20,19 @@ body { @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zi
   .page-title { @apply text-2xl font-semibold tracking-tight sm:text-3xl; }
 }
 
-/* Markdown içeriği */
+/* Markdown content */
 .md-body table { @apply my-4 block w-full overflow-x-auto text-sm; }
 .md-body th { @apply whitespace-nowrap bg-zinc-100 dark:bg-zinc-800; }
 .md-body td, .md-body th { @apply border border-zinc-200 px-3 py-1.5 align-top dark:border-zinc-700; }
 .md-body tr:nth-child(even) td { @apply bg-zinc-50/60 dark:bg-zinc-800/30; }
 
-/* Dar ekranda Leaflet yakınlaştırma düğmeleri açılan bayi kartının (popup) üstüne biniyordu;
-   dokunmatik ekranda iki parmakla yakınlaştırma zaten var. */
+/* On narrow screens the Leaflet zoom buttons overlapped the expanded dealer popup;
+   touch screens already have pinch-to-zoom. */
 @media (max-width: 639px) {
   .leaflet-control-zoom { display: none; }
 }
 
-/* Bayiler: karo sunucusuz temsili Türkiye haritası */
+/* Dealers: representative Türkiye map without a tile server */
 .dealer-map { font-family: inherit; }
 .dealer-map .il-path { cursor: pointer; transition: fill .25s ease, stroke .2s ease, stroke-width .2s ease; animation: il-in .7s cubic-bezier(.22,1,.36,1) both; }
 @keyframes il-in { from { opacity: 0; } to { opacity: 1; } }
@@ -68,7 +68,7 @@ body { @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zi
 }
 .dealer-map.il-z-xlo .il-label { display: none; }
 
-/* Telefonda dokunmaya uygun alanlar: en az 44px yükseklik, 16px yazı (iOS odaklanınca yakınlaştırmasın) */
+/* Touch-friendly areas on phones: at least 44px tall, 16px text (so iOS does not zoom on focus) */
 @media (max-width: 639px) {
   .input { min-height: 2.75rem; font-size: 16px; }
   .btn-primary, form .btn-secondary { min-height: 2.75rem; }

@@ -1,13 +1,13 @@
 /**
- * Demo CRM'de raporları temsil eden genel botlar.
- * Hepsi kurgusaldır; raporlar örnek veri olarak gece yenilenir.
+ * General bots that produce the reports in the demo CRM.
+ * All fictional; reports are sample data refreshed nightly.
  */
 export const DEFAULT_BOTS = [
-  { slug: "crm-botu", name: "Satış Asistanı", description: "Müşteri ilişkileri ve satış danışmanlığı (demo yanıtlar)", color: "#4f46e5" },
-  { slug: "pazar-arastirma", name: "Pazar Araştırma", description: "Pazar ve rakip araştırma raporları", color: "#0ea5e9" },
-  { slug: "seo-analiz", name: "SEO Analiz", description: "Site denetimi, SEO ve büyüme raporları", color: "#16a34a" },
-  { slug: "ihale-takip", name: "İhale Takip", description: "Kamu ihale uygunluk analizleri", color: "#2563eb" },
-  { slug: "tesvik-takip", name: "Teşvik Takip", description: "Destek, hibe ve teşvik radarı", color: "#d97706" },
+  { slug: "crm-botu", name: "Sales Assistant", description: "Customer relations and sales consulting (demo replies)", color: "#4f46e5" },
+  { slug: "pazar-arastirma", name: "Market Research", description: "Market and competitor research reports", color: "#0ea5e9" },
+  { slug: "seo-analiz", name: "SEO Analyst", description: "Site audit, SEO and growth reports", color: "#16a34a" },
+  { slug: "ihale-takip", name: "Tender Tracker", description: "Public tender eligibility analyses", color: "#2563eb" },
+  { slug: "tesvik-takip", name: "Incentives Tracker", description: "Grants, incentives and support radar", color: "#d97706" },
 ] as const;
 
 export function normalizeName(value: string): string {

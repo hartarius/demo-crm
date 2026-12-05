@@ -13,7 +13,7 @@ export function FilterBar({ period, fromDay, toDay, currency, currencies }: Prop
   const pathname = usePathname();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
-  const [custom, setCustom] = useState(period === "ozel");
+  const [custom, setCustom] = useState(period === "custom");
   const [a, setA] = useState(fromDay);
   const [b, setB] = useState(toDay);
 
@@ -27,10 +27,10 @@ export function FilterBar({ period, fromDay, toDay, currency, currencies }: Prop
     <div className="card mb-5 flex flex-wrap items-center gap-2 p-3" data-testid="analytics-filter">
       <div className="flex flex-wrap gap-1">
         {PERIODS.map((p) => {
-          const on = p.key === "ozel" ? custom : !custom && period === p.key;
+          const on = p.key === "custom" ? custom : !custom && period === p.key;
           return (
             <button key={p.key} type="button" data-period={p.key}
-              onClick={() => (p.key === "ozel" ? setCustom(true) : (setCustom(false), go({ donem: p.key, baslangic: null, bitis: null })))}
+              onClick={() => (p.key === "custom" ? setCustom(true) : (setCustom(false), go({ period: p.key, from: null, to: null })))}
               className={`relative rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${on ? "text-brand-700 dark:text-brand-300" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"}`}>
               {on && <motion.span layoutId="period-pill" className="absolute inset-0 rounded-lg bg-brand-50 ring-1 ring-brand-200 dark:bg-brand-500/10 dark:ring-brand-500/30" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
               <span className="relative">{p.label}</span>
@@ -40,19 +40,19 @@ export function FilterBar({ period, fromDay, toDay, currency, currencies }: Prop
       </div>
       {custom && (
         <motion.form initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex flex-wrap items-center gap-1.5"
-          onSubmit={(e) => { e.preventDefault(); go({ donem: "ozel", baslangic: a, bitis: b }); }}>
+          onSubmit={(e) => { e.preventDefault(); go({ period: "custom", from: a, to: b }); }}>
           <CalendarRange className="h-4 w-4 text-zinc-400" />
-          <input type="date" value={a} onChange={(e) => setA(e.target.value)} className="input w-auto py-1 text-xs" aria-label="Başlangıç" name="baslangic" />
+          <input type="date" value={a} onChange={(e) => setA(e.target.value)} className="input w-auto py-1 text-xs" aria-label="From" name="from" />
           <span className="text-zinc-400">–</span>
-          <input type="date" value={b} onChange={(e) => setB(e.target.value)} className="input w-auto py-1 text-xs" aria-label="Bitiş" name="bitis" />
-          <button className="btn-secondary px-3 py-1 text-xs">Uygula</button>
+          <input type="date" value={b} onChange={(e) => setB(e.target.value)} className="input w-auto py-1 text-xs" aria-label="To" name="to" />
+          <button className="btn-secondary px-3 py-1 text-xs">Apply</button>
         </motion.form>
       )}
       <div className="ml-auto flex items-center gap-2">
         {pending && <Loader2 className="h-4 w-4 animate-spin text-brand-500" />}
-        <label className="text-xs text-zinc-500" htmlFor="para">Para birimi</label>
-        <select id="para" value={currency} onChange={(e) => go({ para: e.target.value })} className="input w-auto py-1 text-xs" data-testid="currency-select">
-          {currencies.map((c) => <option key={c.currency} value={c.currency}>{c.currency} ({c.count.toLocaleString("tr-TR")} fatura)</option>)}
+        <label className="text-xs text-zinc-500" htmlFor="currency">Currency</label>
+        <select id="currency" value={currency} onChange={(e) => go({ currency: e.target.value })} className="input w-auto py-1 text-xs" data-testid="currency-select">
+          {currencies.map((c) => <option key={c.currency} value={c.currency}>{c.currency} ({c.count.toLocaleString("en-US")} invoices)</option>)}
         </select>
       </div>
     </div>

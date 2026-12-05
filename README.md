@@ -1,77 +1,94 @@
 # Demo CRM
 
-Herkese açık, tamamen anonim bir **CRM ve rapor paneli** demosu. **Built with Grok / Grok ile geliştirildi.**
-A public, fully anonymized CRM and reporting dashboard demo.
+A full-featured B2B CRM built end-to-end with Grok.
 
-Tüm veriler kurgusaldır: müşteriler, tedarikçiler, satışlar, alışlar, bayiler ve bot raporları örnek verilerdir ve her gece otomatik olarak sıfırlanır.
-All data is fictional: customers, suppliers, sales, purchases, dealers and bot reports are sample data and are reset automatically every night.
+**Live demo:** <https://demo-crm-steel-alpha.vercel.app>
+
+All data is fictional: customers, suppliers, sales, purchases, dealers and bot reports are sample data, reset automatically every night.
 
 ---
 
-## Özellikler / Features
+## Demo credentials
 
-- **Panel (Dashboard):** Bot raporlarının akışı, müşteri işlerinin durumu ve son güncellenen işler.
-- **Raporlar:** Genel botlar (Satış Asistanı, Pazar Araştırma, SEO Analiz, İhale Takip, Teşvik Takip) raporlarını listeler; rapordaki sayısal Markdown tabloları otomatik grafiğe dönüşür.
-- **Müşteriler ve işler:** Firma, yetkili, telefon/e-posta, şehir, "nereden tanıyoruz" ve notlar; her müşteriye teklif → sipariş → üretim → teslim → iptal durumlarıyla iş kaydı eklenebilir.
-- **Bayiler:** Türkiye haritası üzerinde bayi konumları, müşteri eşleştirme ve Excel dışa aktarma.
-- **Tedarikçiler ve Alışlar:** ERP (muhasebe yazılımı) kökenli cari bilgiler, alış belgeleri ve kalemleri; para birimleri ayrı toplanır.
-- **Analizler:** Ciro, ürün aileleri (Tavan Sistemi, Taşıyıcı, Yedek Parça…), araç marka/model kırılımı, bölgeler, düzenli/kaybedilen müşteriler ve fatura dağılımı grafikleri.
-- **Yönetim (yalnızca admin):** Kullanıcılar, botlar, sohbet geçmişi.
-- Sohbet baloncuğu, açık/koyu tema, mobil uyumlu arayüz. Türkçe UI.
+| Field | Value |
+| --- | --- |
+| Email | `demo@example.com` |
+| Password | `demo1234` |
 
-## Teknoloji / Tech stack
+The demo account can manage customers, jobs, dealers and notes, but user/bot/key management and password change are disabled ("This action is disabled for the demo account."). Everything resets nightly.
+
+## What it is
+
+A public, fully anonymized CRM and reporting dashboard demo. Bots deliver Markdown reports, numeric tables in those reports turn into charts automatically, and ERP-style sales/purchase data powers the analytics.
+
+## Features
+
+- **Dashboard:** bot report flow, customer job status overview and recently updated jobs.
+- **Reports:** general bots (Sales Assistant, Market Research, SEO Analyst, Tender Tracker, Incentives Tracker) list their reports; numeric Markdown tables turn into charts automatically.
+- **Customers & jobs:** company, contact, phone/email, city, "how we know them" and notes; every customer can have jobs tracked through Quote → Order → In production → Delivered → Cancelled statuses.
+- **Dealers:** dealer locations on a Türkiye map, CRM customer matching and Excel export.
+- **Suppliers & purchases:** ERP (accounting software) ledger details, purchase documents and their lines; currencies are aggregated separately.
+- **Analytics:** revenue, product families (Roof Rack System, Carrier, Spare Part…), vehicle brand/model drill-down, regions, recurring/lost customers and invoice distribution charts.
+- **Admin (admin only):** users, bots, chat history.
+- Chat bubble, light/dark theme, mobile-friendly UI.
+
+## Screenshots
+
+| Dashboard | Customers | Analytics |
+| --- | --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Customers](docs/screenshots/customers.png) | ![Analytics](docs/screenshots/analytics.png) |
+
+| Dealers | Customer detail |
+| --- | --- |
+| ![Dealers](docs/screenshots/dealers.png) | ![Customer detail](docs/screenshots/customer-detail.png) |
+
+## Tech stack
 
 Next.js 15 (App Router, Server Actions) · PostgreSQL + Prisma · Tailwind CSS · Recharts · Framer Motion · Leaflet · exceljs · bcryptjs
 
-## Demo hesabı / Demo credentials
+## Project structure
 
-| Alan | Değer |
-| --- | --- |
-| E-posta | `demo@example.com` |
-| Şifre | `demo1234` |
+```
+prisma/                  schema, migrations, seed (demo:reset)
+src/lib/demo/seed.ts     function that generates and resets all sample data
+src/app/api/cron/reset   nightly reset endpoint (guarded by CRON_SECRET)
+src/lib/analytics/       sales analytics and product-family mapping
+src/app/(app)/           dashboard, reports, customers, dealers, suppliers, purchases, analytics, admin
+```
 
-Demo hesabında kullanıcı/bot/anahtar yönetimi ve şifre değiştirme kapalıdır ("Demo hesabında bu işlem kapalı."). Müşteri, iş, bayi ve not ekleme/düzenleme serbesttir; geceleri her şey sıfırlanır.
+## Local setup
 
-## Yerelde çalıştırma / Local setup
-
-Gereksinimler: Node.js 20+, bir PostgreSQL veritabanı.
+Requirements: Node.js 20+, a PostgreSQL database.
 
 ```bash
-npm ci                          # bağımlılıklar
-cp .env.example .env            # DATABASE_URL ve DIRECT_URL'ü doldurun
-npx prisma migrate deploy       # şemayı oluştur
-npm run demo:reset              # örnek verileri yükle
+npm ci                          # dependencies
+cp .env.example .env            # fill in DATABASE_URL and DIRECT_URL
+npx prisma migrate deploy       # create the schema
+npm run demo:reset              # load sample data
 npm run dev                     # http://localhost:3000
 ```
 
-Testler: `npm test` · Tip denetimi: `npx tsc --noEmit`
+Tests: `npm test` · Type checking: `npx tsc --noEmit`
 
-Örnek verileri elle sıfırlamak için: `npm run demo:reset`
+To reset the sample data by hand: `npm run demo:reset`
 
-## Vercel + Neon üzerinde yayınlama / Deploy
+## Deploying to Vercel + Neon
 
-1. [Neon](https://neon.tech) üzerinde bir veritabanı oluşturun; pooled ve direct bağlantı adreslerini alın.
-2. [Vercel](https://vercel.com) üzerinde projeyi import edin ve ortam değişkenlerini girin:
+1. Create a database on [Neon](https://neon.tech); grab the pooled and direct connection URLs.
+2. Import the project on [Vercel](https://vercel.com) and enter the environment variables:
    - `DATABASE_URL` (Neon pooled URL)
    - `DIRECT_URL` (Neon direct URL)
-   - `CRON_SECRET` (uzun, rastgele bir değer)
-   - `ADMIN_PASSWORD` (isteğe bağlı; boşsa gerçek admin açılmaz)
-   - `SESSION_DAYS` (isteğe bağlı, varsayılan 14)
-3. Vercel build komutu olarak `npm run vercel-build` kullanılır: migration'lar uygulanır, veritabanı boşsa örnek veriler yüklenir, sonra Next.js derlenir.
-4. Gece sıfırlama: `vercel.json` içindeki cron her gün 03:00'te (UTC) `GET /api/cron/reset` çağırır. İstek `Authorization: Bearer <CRON_SECRET>` başlığı taşımak zorundadır.
-5. Boş olmayan bir veritabanında seed çalıştırmak istemiyorsanız `vercel-build` yerine `npm run build` kullanın.
+   - `CRON_SECRET` (a long, random value)
+   - `ADMIN_PASSWORD` (optional; when empty no real admin is created)
+   - `SESSION_DAYS` (optional, default 14)
+3. Vercel uses `npm run vercel-build` as the build command: migrations are applied, sample data is loaded if the database is empty, then Next.js is built.
+4. Nightly reset: the cron in `vercel.json` calls `GET /api/cron/reset` every day at 03:00 UTC. The request must carry an `Authorization: Bearer <CRON_SECRET>` header.
+5. If you do not want to seed a non-empty database, use `npm run build` instead of `npm run vercel-build`.
 
-## Proje yapısı / Structure
+## Notes
 
-```
-prisma/                  şema, migration'lar, seed (demo:reset)
-src/lib/demo/seed.ts     tüm örnek veriyi üreten ve sıfırlayan fonksiyon
-src/app/api/cron/reset   gece sıfırlama ucu (CRON_SECRET ile)
-src/lib/analytics/       satış analizleri ve ürün aileleri eşlemesi
-src/app/(app)/           panel, raporlar, müşteriler, bayiler, tedarikçiler, alışlar, analizler, yönetim
-```
+For demo purposes only; contains no real company, customer or personal data. Integrations such as ERP import, email and bots are disabled in this public version.
 
----
+## License
 
-Demo amaçlıdır; hiçbir gerçek şirket, müşteri veya kişi verisi içermez.
-For demo purposes only; contains no real company, customer or personal data.
+MIT — see [LICENSE](LICENSE).

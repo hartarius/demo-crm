@@ -13,18 +13,18 @@ type Props = { user: { name: string; email: string; role: "ADMIN" | "MANAGER" };
 export function Sidebar({ user, logout }: Props) {
   const pathname = usePathname();
   const items = [
-    { href: "/", label: "Panel", short: "Panel", icon: LayoutDashboard },
-    { href: "/raporlar", label: "Raporlar", short: "Rapor", icon: FileText },
-    { href: "/musteriler", label: "Müşteriler", short: "Müşteri", icon: Users },
-    { href: "/bayiler", label: "Bayiler", short: "Bayi", icon: MapPin },
-    { href: "/tedarikciler", label: "Tedarikçiler", short: "Tedarikçi", icon: Truck },
-    { href: "/alislar", label: "Alışlar", short: "Alış", icon: Receipt },
-    { href: "/analizler", label: "Analizler", short: "Analiz", icon: BarChart3 },
-    ...(user.role === "ADMIN" ? [{ href: "/yonetim", label: "Yönetim", short: "Yönetim", icon: Settings }] : []),
+    { href: "/", label: "Dashboard", short: "Home", icon: LayoutDashboard },
+    { href: "/reports", label: "Reports", short: "Reports", icon: FileText },
+    { href: "/customers", label: "Customers", short: "Customers", icon: Users },
+    { href: "/dealers", label: "Dealers", short: "Dealers", icon: MapPin },
+    { href: "/suppliers", label: "Suppliers", short: "Suppliers", icon: Truck },
+    { href: "/purchases", label: "Purchases", short: "Purchases", icon: Receipt },
+    { href: "/analytics", label: "Analytics", short: "Analytics", icon: BarChart3 },
+    ...(user.role === "ADMIN" ? [{ href: "/admin", label: "Admin", short: "Admin", icon: Settings }] : []),
   ];
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  // Mobil alt menüde en sık kullanılan 4 sayfa + "Menü"; geri kalanı alttan açılan çekmecede
-  const primary = ["/", "/musteriler", "/bayiler", "/analizler"];
+  // Mobile bottom bar: 4 most-used pages + "Menu"; the rest live in a bottom sheet
+  const primary = ["/", "/customers", "/dealers", "/analytics"];
   const bottom = items.filter((it) => primary.includes(it.href));
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
@@ -38,7 +38,7 @@ export function Sidebar({ user, logout }: Props) {
 
   return (
     <>
-      {/* Masaüstü kenar çubuğu */}
+      {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-zinc-200 bg-white/80 px-4 py-5 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80 lg:flex">
         <Logo className="mb-8 px-2" />
         <nav className="flex-1 space-y-1">
@@ -53,53 +53,53 @@ export function Sidebar({ user, logout }: Props) {
           ))}
         </nav>
         <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          <Link href="/hesap" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800/60">
+          <Link href="/account" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800/60">
             <UserCircle className="h-8 w-8 text-zinc-400" />
             <div className="min-w-0 leading-tight">
               <div className="truncate text-sm font-medium">{user.name}</div>
-              <div className="truncate text-xs text-zinc-500">{user.role === "ADMIN" ? "Admin" : "Yönetici"}</div>
+              <div className="truncate text-xs text-zinc-500">{user.role === "ADMIN" ? "Admin" : "Manager"}</div>
             </div>
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <form action={logout} className="flex-1">
-              <button className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" /> Çıkış</button>
+              <button className="btn-ghost w-full justify-start"><LogOut className="h-4 w-4" /> Sign out</button>
             </form>
           </div>
         </div>
       </aside>
 
-      {/* Mobil üst çubuk */}
+      {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200 bg-white/80 px-4 py-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80 lg:hidden">
         <Logo />
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          <Link href="/hesap" className="btn-ghost px-2" aria-label="Hesabım"><UserCircle className="h-5 w-5" /></Link>
-          <form action={logout}><button className="btn-ghost px-2" aria-label="Çıkış"><LogOut className="h-5 w-5" /></button></form>
+          <Link href="/account" className="btn-ghost px-2" aria-label="My account"><UserCircle className="h-5 w-5" /></Link>
+          <form action={logout}><button className="btn-ghost px-2" aria-label="Sign out"><LogOut className="h-5 w-5" /></button></form>
         </div>
       </header>
 
-      {/* Mobil alt menü */}
-      <nav className="fixed inset-x-0 bottom-0 z-[60] flex border-t border-zinc-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90 lg:hidden" aria-label="Ana menü" data-testid="bottom-nav">
+      {/* Mobile bottom bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-[60] flex border-t border-zinc-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90 lg:hidden" aria-label="Main menu" data-testid="bottom-nav">
         {bottom.map((it) => (
           <Link key={it.href} href={it.href} className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium ${active(it.href) ? "text-brand-600 dark:text-brand-400" : "text-zinc-500"}`}>
             <it.icon className="h-5 w-5" />
             <span className="truncate">{it.short}</span>
           </Link>
         ))}
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobil-menu" className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium ${open || moreActive ? "text-brand-600 dark:text-brand-400" : "text-zinc-500"}`} data-testid="nav-more">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium ${open || moreActive ? "text-brand-600 dark:text-brand-400" : "text-zinc-500"}`} data-testid="nav-more">
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          <span>Menü</span>
+          <span>Menu</span>
         </button>
       </nav>
 
-      {/* Mobil menü çekmecesi */}
+      {/* Mobile menu sheet */}
       <AnimatePresence>
         {open && (
           <>
             <motion.div key="bg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} className="fixed inset-0 z-[55] bg-zinc-950/40 backdrop-blur-sm lg:hidden" />
             <motion.div
-              key="sheet" id="mobil-menu" role="dialog" aria-label="Menü"
+              key="sheet" id="mobile-menu" role="dialog" aria-label="Menu"
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
               className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-[58] max-h-[75vh] overflow-y-auto rounded-t-3xl border-t border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 lg:hidden"
               data-testid="mobile-menu"
@@ -114,14 +114,14 @@ export function Sidebar({ user, logout }: Props) {
                 ))}
               </div>
               <div className="mt-4 flex items-center gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-                <Link href="/hesap" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 hover:bg-zinc-100 dark:hover:bg-zinc-800/60">
+                <Link href="/account" className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 hover:bg-zinc-100 dark:hover:bg-zinc-800/60">
                   <UserCircle className="h-7 w-7 shrink-0 text-zinc-400" />
                   <span className="min-w-0 leading-tight">
                     <span className="block truncate text-sm font-medium">{user.name}</span>
-                    <span className="block truncate text-xs text-zinc-500">{user.role === "ADMIN" ? "Admin" : "Yönetici"}</span>
+                    <span className="block truncate text-xs text-zinc-500">{user.role === "ADMIN" ? "Admin" : "Manager"}</span>
                   </span>
                 </Link>
-                <form action={logout}><button className="btn-secondary min-h-11"><LogOut className="h-4 w-4" /> Çıkış</button></form>
+                <form action={logout}><button className="btn-secondary min-h-11"><LogOut className="h-4 w-4" /> Sign out</button></form>
               </div>
             </motion.div>
           </>

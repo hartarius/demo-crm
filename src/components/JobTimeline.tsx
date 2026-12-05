@@ -3,20 +3,20 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pencil, Trash2 } from "lucide-react";
-import { deleteJob } from "@/app/(app)/musteriler/actions";
+import { deleteJob } from "@/app/(app)/customers/actions";
 import { statusMeta } from "@/lib/jobs";
 import { JobForm, type JobValues } from "./JobForm";
 
 export type TimelineJob = JobValues & { createdBy: string | null; updatedBy: string | null; updatedAt: string };
 
 const fmtDay = (d: string) =>
-  new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(`${d}T12:00:00+03:00`));
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Europe/Istanbul" }).format(new Date(`${d}T12:00:00+03:00`));
 const fmtTRY = (v: string | null) =>
-  v === null ? "—" : new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 }).format(Number(v));
+  v === null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "TRY", maximumFractionDigits: 2 }).format(Number(v));
 
 export function JobTimeline({ customerId, jobs, canEdit = false }: { customerId: string; jobs: TimelineJob[]; canEdit?: boolean }) {
   const [editing, setEditing] = useState<string | null>(null);
-  if (!jobs.length) return <p className="py-6 text-center text-sm text-zinc-500">Henüz iş kaydı yok. Yukarıdaki formla ilk işi ekleyin.</p>;
+  if (!jobs.length) return <p className="py-6 text-center text-sm text-zinc-500">No jobs yet. Add the first one with the form above.</p>;
   return (
     <ol className="relative ml-2 border-l-2 border-zinc-200 dark:border-zinc-800">
       <AnimatePresence initial={false}>
@@ -43,19 +43,19 @@ export function JobTimeline({ customerId, jobs, canEdit = false }: { customerId:
                         <span className={`chip ${m.className}`}>{m.label}</span>
                       </div>
                       <div className="text-sm text-zinc-500">
-                        {fmtDay(j.date)} · {j.quantity} adet · <span className="font-medium tabular-nums text-zinc-700 dark:text-zinc-200">{fmtTRY(j.amount)}</span>
+                        {fmtDay(j.date)} · {j.quantity} pcs · <span className="font-medium tabular-nums text-zinc-700 dark:text-zinc-200">{fmtTRY(j.amount)}</span>
                       </div>
                       {j.note && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">{j.note}</p>}
                       <p className="mt-2 text-[11px] text-zinc-400">
-                        Ekleyen: {j.createdBy ?? "—"}{j.updatedBy && j.updatedBy !== j.createdBy ? ` · Son düzenleyen: ${j.updatedBy}` : ""}
+                        Added by: {j.createdBy ?? "—"}{j.updatedBy && j.updatedBy !== j.createdBy ? ` · Last edited by: ${j.updatedBy}` : ""}
                       </p>
                     </div>
                     {canEdit && <div className="flex gap-1">
-                      <button onClick={() => setEditing(j.id)} className="btn-ghost px-2" aria-label="Düzenle"><Pencil className="h-4 w-4" /></button>
-                      <form action={deleteJob} onSubmit={(e) => { if (!confirm("Bu iş kaydı silinsin mi?")) e.preventDefault(); }}>
+                      <button onClick={() => setEditing(j.id)} className="btn-ghost px-2" aria-label="Edit"><Pencil className="h-4 w-4" /></button>
+                      <form action={deleteJob} onSubmit={(e) => { if (!confirm("Delete this job?")) e.preventDefault(); }}>
                         <input type="hidden" name="id" value={j.id} />
                         <input type="hidden" name="customerId" value={customerId} />
-                        <button className="btn-ghost px-2 text-red-600" aria-label="Sil"><Trash2 className="h-4 w-4" /></button>
+                        <button className="btn-ghost px-2 text-red-600" aria-label="Delete"><Trash2 className="h-4 w-4" /></button>
                       </form>
                     </div>}
                   </div>

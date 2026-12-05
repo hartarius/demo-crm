@@ -1,14 +1,14 @@
-/** Analizler: dönem (tarih aralığı) ve para birimi seçimi – saf fonksiyonlar (test edilebilir) */
+/** Analytics: period (date range) and currency selection — pure functions (testable) */
 import { isoDay } from "../format";
 
 export const PERIODS = [
-  { key: "30g", label: "Son 30 gün" },
-  { key: "3a", label: "Son 3 ay" },
-  { key: "6a", label: "Son 6 ay" },
-  { key: "1y", label: "Son 1 yıl" },
-  { key: "buyil", label: "Bu yıl" },
-  { key: "gecenyil", label: "Geçen yıl" },
-  { key: "ozel", label: "Özel aralık" },
+  { key: "30d", label: "Last 30 days" },
+  { key: "3m", label: "Last 3 months" },
+  { key: "6m", label: "Last 6 months" },
+  { key: "1y", label: "Last 1 year" },
+  { key: "thisyear", label: "This year" },
+  { key: "lastyear", label: "Last year" },
+  { key: "custom", label: "Custom range" },
 ] as const;
 export type PeriodKey = (typeof PERIODS)[number]["key"];
 export const DEFAULT_PERIOD: PeriodKey = "1y";
@@ -16,11 +16,11 @@ export const DEFAULT_PERIOD: PeriodKey = "1y";
 export type Period = {
   key: PeriodKey;
   label: string;
-  fromDay: string; // YYYY-MM-DD (İstanbul)
+  fromDay: string; // YYYY-MM-DD (Istanbul)
   toDay: string;
-  from: Date; // gün başı 00:00 +03:00
-  to: Date; // gün sonu 23:59:59.999 +03:00
-  prevFrom: Date; // karşılaştırma: hemen önceki eşit uzunlukta dönem
+  from: Date; // day start 00:00 +03:00
+  to: Date; // day end 23:59:59.999 +03:00
+  prevFrom: Date; // comparison: the equally long period right before
   prevTo: Date;
   days: number;
 };
@@ -40,21 +40,21 @@ function addMonths(day: string, n: number): string {
   t.setUTCDate(Math.min(d, last));
   return t.toISOString().slice(0, 10);
 }
-const fmt = (day: string) => day.split("-").reverse().join(".");
+const fmt = (day: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
-export function resolvePeriod(sp: { donem?: string; baslangic?: string; bitis?: string }, now = new Date()): Period {
+export function resolvePeriod(sp: { period?: string; from?: string; to?: string }, now = new Date()): Period {
   const today = isoDay(now);
-  let key = (PERIODS.some((p) => p.key === sp.donem) ? sp.donem : DEFAULT_PERIOD) as PeriodKey;
+  let key = (PERIODS.some((p) => p.key === sp.period) ? sp.period : DEFAULT_PERIOD) as PeriodKey;
   let fromDay: string, toDay = today;
   switch (key) {
-    case "30g": fromDay = addDays(today, -29); break;
-    case "3a": fromDay = addDays(addMonths(today, -3), 1); break;
-    case "6a": fromDay = addDays(addMonths(today, -6), 1); break;
-    case "buyil": fromDay = `${today.slice(0, 4)}-01-01`; break;
-    case "gecenyil": { const y = Number(today.slice(0, 4)) - 1; fromDay = `${y}-01-01`; toDay = `${y}-12-31`; break; }
-    case "ozel": {
-      const a = sp.baslangic && DAY.test(sp.baslangic) ? sp.baslangic : null;
-      const b = sp.bitis && DAY.test(sp.bitis) ? sp.bitis : null;
+    case "30d": fromDay = addDays(today, -29); break;
+    case "3m": fromDay = addDays(addMonths(today, -3), 1); break;
+    case "6m": fromDay = addDays(addMonths(today, -6), 1); break;
+    case "thisyear": fromDay = `${today.slice(0, 4)}-01-01`; break;
+    case "lastyear": { const y = Number(today.slice(0, 4)) - 1; fromDay = `${y}-01-01`; toDay = `${y}-12-31`; break; }
+    case "custom": {
+      const a = sp.from && DAY.test(sp.from) ? sp.from : null;
+      const b = sp.to && DAY.test(sp.to) ? sp.to : null;
       if (!a && !b) { key = DEFAULT_PERIOD; fromDay = addDays(addMonths(today, -12), 1); break; }
       fromDay = a ?? "2000-01-01";
       toDay = b ?? today;
@@ -65,16 +65,16 @@ export function resolvePeriod(sp: { donem?: string; baslangic?: string; bitis?: 
   }
   const days = Math.round((start(toDay).getTime() - start(fromDay).getTime()) / 86_400_000) + 1;
   const prevToDay = addDays(fromDay, -1);
-  const prevFromDay = key === "gecenyil" || key === "buyil" ? addDays(addMonths(fromDay, -12), 0) : addDays(prevToDay, -(days - 1));
-  const label = key === "ozel" ? `${fmt(fromDay)} – ${fmt(toDay)}` : `${PERIODS.find((p) => p.key === key)!.label} (${fmt(fromDay)} – ${fmt(toDay)})`;
+  const prevFromDay = key === "lastyear" || key === "thisyear" ? addDays(addMonths(fromDay, -12), 0) : addDays(prevToDay, -(days - 1));
+  const label = key === "custom" ? `${fmt(fromDay)} – ${fmt(toDay)}` : `${PERIODS.find((p) => p.key === key)!.label} (${fmt(fromDay)} – ${fmt(toDay)})`;
   return {
     key, label, fromDay, toDay, days,
     from: start(fromDay), to: end(toDay),
-    prevFrom: start(prevFromDay), prevTo: end(key === "buyil" ? addMonths(toDay, -12) : prevToDay),
+    prevFrom: start(prevFromDay), prevTo: end(key === "thisyear" ? addMonths(toDay, -12) : prevToDay),
   };
 }
 
-/** Para birimi: URL'deki ?para= değeri mevcut para birimlerinden biri değilse TL (yoksa ilk mevcut) */
+/** Currency: if ?currency= is not one of the available currencies, use TL (or the first available) */
 export function resolveCurrency(raw: string | undefined, available: string[]): string {
   const want = (raw ?? "").trim().toUpperCase();
   if (want && available.includes(want)) return want;
@@ -84,10 +84,10 @@ export function resolveCurrency(raw: string | undefined, available: string[]): s
 /** "2026-03" → "Mar 2026" */
 export function monthLabel(ym: string): string {
   const [y, m] = ym.split("-").map(Number);
-  return new Intl.DateTimeFormat("tr-TR", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15)));
+  return new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 15)));
 }
 
-/** Dönemdeki tüm ayları (boş aylar dahil) sırayla verir */
+/** All months in the period (including empty ones), in order */
 export function monthsBetween(fromDay: string, toDay: string): string[] {
   const out: string[] = [];
   let [y, m] = fromDay.split("-").map(Number);

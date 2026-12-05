@@ -1,90 +1,90 @@
 /**
- * Ürün aileleri / model kırılımı – BAKIMI KOLAY EŞLEME DOSYASI
+ * Product families / model drill-down — EASY-TO-MAINTAIN MAPPING FILE
  * --------------------------------------------------------------
- * Demo CRM'nin kurgusal ürün sınıflandırması. Satış kalemlerindeki ürün adlarından
- * aile/alt grup/araç markası/modeli çıkarılır.
- * Sınıflandırma sorgu anında yapılır; bu dosyayı değiştirmek yeterlidir.
+ * The demo CRM's fictional product classification. Family/sub group/vehicle
+ * brand/model are derived from product names on sale lines.
+ * Classification happens at query time; editing this file is enough.
  *
- * Nasıl düzenlenir?
- *  - Kurallar yukarıdan aşağı denenir, İLK eşleşen kazanır.
- *  - Anahtar kelimeler Türkçe karakterlerden arındırılmış BÜYÜK harfle yazılır (Ç→C, Ğ→G, İ→I, Ö→O, Ş→S, Ü→U)
- *    ve ürün adında "kelime olarak" aranır. Kelimenin başı yeterliyse sonuna * koyun: "MONTAJ*".
- *  - Yeni araç markası/modeli: VEHICLE_BRANDS listesine ekleyin. Listede olmayan model, addan otomatik çıkarılır.
+ * How to edit?
+ *  - Rules are tried top to bottom; the FIRST match wins.
+ *  - Keywords are written in UPPERCASE, folded from Turkish characters (Ç→C, Ğ→G, İ→I, Ö→O, Ş→S, Ü→U)
+ *    and searched as "whole words" inside the product name. If a word prefix is enough, end it with *: "INSTALL*".
+ *  - New vehicle brand/model: add to VEHICLE_BRANDS. Models not in the list are derived from the name automatically.
  */
 
 export type ProductClass = {
-  family: string; // Ana aile (Tavan Sistemi, Taşıyıcı, …)
-  sub: string; // Alt grup (Yerli/İthal, taşıyıcı tipi, parça grubu …)
-  brand: string | null; // Tavan sistemi için araç markası
-  model: string | null; // Tavan sistemi için araç modeli
+  family: string; // Main family (Roof Rack System, Carrier, …)
+  sub: string; // Sub group (Domestic/Imported, carrier type, part group …)
+  brand: string | null; // Vehicle brand for roof rack systems
+  model: string | null; // Vehicle model for roof rack systems
 };
 
 export const FAMILY = {
-  RACK: "Tavan Sistemi",
-  CARRIER: "Taşıyıcı",
-  PART: "Yedek Parça",
-  APARAT: "Bağlantı Aparatı",
-  KAPAK: "Kapak & Ek Donanım",
-  HIZMET: "Hizmet & Montaj",
-  DIGER: "Diğer",
+  RACK: "Roof Rack System",
+  CARRIER: "Carrier",
+  PART: "Spare Part",
+  HITCH: "Hitch Accessory",
+  COVER: "Cover & Accessories",
+  SERVICE: "Service & Installation",
+  OTHER: "Other",
 } as const;
 
-/** Ana renkler (grafiklerde aile renkleri sabit kalsın diye) */
+/** Main colors (so family colors stay stable across charts) */
 export const FAMILY_COLORS: Record<string, string> = {
   [FAMILY.RACK]: "#4f46e5",
   [FAMILY.CARRIER]: "#0ea5e9",
   [FAMILY.PART]: "#8b5cf6",
-  [FAMILY.APARAT]: "#f59e0b",
-  [FAMILY.KAPAK]: "#ec4899",
-  [FAMILY.HIZMET]: "#10b981",
-  [FAMILY.DIGER]: "#a1a1aa",
+  [FAMILY.HITCH]: "#f59e0b",
+  [FAMILY.COVER]: "#ec4899",
+  [FAMILY.SERVICE]: "#10b981",
+  [FAMILY.OTHER]: "#a1a1aa",
 };
 
 type Rule = { sub: string; any: string[] };
 
-/** 1) Hizmet ve montaj kalemleri (ürün değildir; ürün sıralamalarında ayrı gösterilir) */
+/** 1) Service and installation lines (not products; shown separately in product rankings) */
 export const SERVICE_RULES: Rule[] = [
-  { sub: "Montaj", any: ["MONTAJ*"] },
-  { sub: "Kargo", any: ["KARGO"] },
-  { sub: "Tamir & bakım", any: ["TAMIR*", "BAKIM*", "ONARIM*", "REVIZYON", "ISCILIK"] },
-  { sub: "Diğer hizmet", any: ["HIZMET*", "DANISMANLIK*", "FIYAT FARKI", "EGITIM*"] },
+  { sub: "Installation", any: ["INSTALL*", "MOUNTING*"] },
+  { sub: "Shipping", any: ["SHIPPING", "FREIGHT", "DELIVERY", "CARGO FEE"] },
+  { sub: "Repair & maintenance", any: ["REPAIR*", "MAINTENANCE*", "OVERHAUL*", "SERVICE WORK", "LABOR*"] },
+  { sub: "Other service", any: ["SERVICE*", "CONSULTING*", "CONSULTANCY*", "PRICE DIFFERENCE", "TRAINING*"] },
 ];
 
-/** 2) Kapak ve ek donanım (taşıyıcı kutu kapakları dahil; "Kapağı" gibi ekli yazımlar için baştan eşleme) */
-export const KAPAK_RULES: Rule[] = [
-  { sub: "Kapak", any: ["KAPA*"] },
-  { sub: "Ek donanım", any: ["RUZGARLIK", "TORBA*", "TUTUCU*", "MERDIVEN*"] },
+/** 2) Covers and accessories (includes carrier box covers; prefix match for spellings like "Covered") */
+export const COVER_RULES: Rule[] = [
+  { sub: "Cover", any: ["COVER*"] },
+  { sub: "Accessories", any: ["WIND*", "BAG*", "HOLDER*", "LADDER*"] },
 ];
 
-/** 3) Bağlantı aparatları (araç markası geçen tavan sistemleri hariç) */
-export const APARAT_RULES: Rule[] = [
-  { sub: "Yükseltme aparatı", any: ["YUKSELTME*"] },
-  { sub: "Bağlantı aparatı", any: ["APARAT*"] },
+/** 3) Hitch accessories (except roof rack systems that mention a vehicle brand) */
+export const HITCH_RULES: Rule[] = [
+  { sub: "Riser", any: ["RISER*", "LIFT*"] },
+  { sub: "Hitch accessory", any: ["HITCH*", "ADAPTER*"] },
 ];
 
-/** 4) Taşıyıcılar – tipine göre */
+/** 4) Carriers – by type */
 export const CARRIER_RULES: Rule[] = [
-  { sub: "Bisiklet taşıyıcı", any: ["BISIKLET"] },
-  { sub: "Kayak taşıyıcı", any: ["KAYAK"] },
-  { sub: "Kano taşıyıcı", any: ["KANO"] },
-  { sub: "Yük kutusu", any: ["YUK KUTUSU"] },
-  { sub: "Platform", any: ["PLATFORM"] },
-  { sub: "Motosiklet taşıyıcı", any: ["MOTOSIKLET"] },
-  { sub: "Özel üretim", any: ["OZEL URETIM"] },
+  { sub: "Bike carrier", any: ["BIKE*", "BICYCLE*"] },
+  { sub: "Ski carrier", any: ["SKI*"] },
+  { sub: "Kayak carrier", any: ["KAYAK*", "CANOE*"] },
+  { sub: "Cargo box", any: ["CARGO BOX", "ROOF BOX", "BOX"] },
+  { sub: "Platform", any: ["PLATFORM*"] },
+  { sub: "Motorcycle carrier", any: ["MOTORCYCLE*", "MOTO*"] },
+  { sub: "Custom build", any: ["CUSTOM*", "BESPOKE*"] },
 ];
 
-/** 5) Yedek parçalar – gruplarına göre */
+/** 5) Spare parts – by group */
 export const PART_RULES: Rule[] = [
-  { sub: "Bağlantı & kilit", any: ["KILIT*", "BAGLANTI*", "KELEPCE*", "MENTESE*"] },
-  { sub: "Ayak & montaj kiti", any: ["AYAK*", "BRACKET*", "MONTAJ KITI"] },
-  { sub: "Kayış & sabitleme", any: ["KAYIS*", "SPANZET", "HALAT", "EMNIYET*", "KANCALI*"] },
-  { sub: "Aydınlatma & elektrik", any: ["LAMBA*", "LED*", "KABLO*", "SOKET*", "ELEKTRIK*", "AYDINLATMA*"] },
-  { sub: "Muhtelif malzeme", any: ["MUHTELIF", "PARCA*", "EKIPMAN", "YEDEK PARCA"] },
+  { sub: "Locks & fittings", any: ["LOCK*", "FITTING*", "CLAMP*", "HINGE*"] },
+  { sub: "Feet & mounting kits", any: ["FOOT*", "FEET*", "BRACKET*", "MOUNT KIT", "MOUNTING KIT"] },
+  { sub: "Straps & fastening", any: ["STRAP*", "TIE DOWN", "ROPE", "FASTEN*", "SAFETY*", "HOOK*"] },
+  { sub: "Lighting & electrical", any: ["LAMP*", "LED*", "CABLE*", "SOCKET*", "ELECTRIC*", "LIGHTING*"] },
+  { sub: "Misc materials", any: ["MISC*", "MATERIAL*", "PART*", "SPARE PART", "EQUIPMENT"] },
 ];
 
 /**
- * Araç markaları ve modelleri (tavan sistemi kırılımı).
- * aliases: ürün adında markayı tanıtan kelimeler; models: [anahtar kelimeler, gösterilecek ad] – uzun/özel olan önce.
+ * Vehicle brands and models (roof rack drill-down).
+ * aliases: words in the product name that identify the brand; models: [keywords, displayed name] – longer/specific ones first.
  */
 export type VehicleBrand = { brand: string; aliases: string[]; modelHints?: string[]; models: [string[], string][] };
 export const VEHICLE_BRANDS: VehicleBrand[] = [
@@ -97,20 +97,20 @@ export const VEHICLE_BRANDS: VehicleBrand[] = [
   { brand: "Peugeot", aliases: ["PEUGEOT", "PEUGOT"], models: [[["RIFTER"], "Rifter"], [["PARTNER TEPE"], "Partner Tepee"], [["PARTNER"], "Partner"], [["BIPPER"], "Bipper"], [["BOXER"], "Boxer"], [["2008"], "2008"], [["3008"], "3008"], [["5008"], "5008"], [["307"], "307"]] },
   { brand: "Citroën", aliases: ["CITROEN"], models: [[["BERLINGO"], "Berlingo"], [["NEMO"], "Nemo"], [["JUMPER"], "Jumper"], [["JUMPY"], "Jumpy"], [["C4"], "C4"], [["C3"], "C3"]] },
   { brand: "Opel", aliases: ["OPEL"], models: [[["COMBO"], "Combo"], [["ASTRA J"], "Astra J"], [["ASTRA H"], "Astra H"], [["ASTRA"], "Astra"], [["MOKKA"], "Mokka"], [["CORSA"], "Corsa"], [["VIVARO"], "Vivaro"], [["ZAFIRA"], "Zafira"], [["MERIVA"], "Meriva"]] },
-  { brand: "Mercedes-Benz", aliases: ["MERCEDES"], models: [[["VITO"], "Vito"], [["VIANO"], "Viano"], [["SPRINTER"], "Sprinter"], [["CITAN"], "Citan"], [["GLC"], "GLC"], [["C200", "C180"], "C-Serisi"], [["EQA"], "EQA"]] },
-  { brand: "BMW", aliases: ["BMW"], models: [[["X1"], "X1"], [["X3"], "X3"], [["316", "316I", "320D"], "3 Serisi"], [["216D"], "2 Serisi"]] },
+  { brand: "Mercedes-Benz", aliases: ["MERCEDES"], models: [[["VITO"], "Vito"], [["VIANO"], "Viano"], [["SPRINTER"], "Sprinter"], [["CITAN"], "Citan"], [["GLC"], "GLC"], [["C200", "C180"], "C-Class"], [["EQA"], "EQA"]] },
+  { brand: "BMW", aliases: ["BMW"], models: [[["X1"], "X1"], [["X3"], "X3"], [["316", "316I", "320D"], "3 Series"], [["216D"], "2 Series"]] },
   { brand: "Audi", aliases: ["AUDI"], models: [[["A3"], "A3"], [["A4"], "A4"], [["Q2"], "Q2"], [["Q5"], "Q5"]] },
 ];
 
-/** Marka yazılmamış, yalnızca araçla ilgili tavan sistemi kalemleri */
-export const UNKNOWN_BRAND = "Marka belirtilmemiş";
-export const UNKNOWN_MODEL = "Model belirtilmemiş";
-/** Model adı otomatik çıkarılırken atlanan kelimeler */
-const MODEL_STOP = new Set(["TAVAN", "SISTEMI", "SISTEM", "YERLI", "ITHAL", "MONTAJ", "BELIRTLI", "KASA"]);
+/** Roof rack lines with no brand written */
+export const UNKNOWN_BRAND = "No brand specified";
+export const UNKNOWN_MODEL = "No model specified";
+/** Words skipped while deriving a model name automatically */
+const MODEL_STOP = new Set(["ROOF", "RACK", "SYSTEM", "DOMESTIC", "IMPORTED", "MOUNT", "UNSPECIFIED", "BOX"]);
 
 // ---------------------------------------------------------------------------------------------
 
-/** "Tavan Sistemi Fiat Doblo" → " TAVAN SISTEMI FIAT DOBLO " (kelime araması için) */
+/** "Roof Rack System Fiat Doblo" → " ROOF RACK SYSTEM FIAT DOBLO " (for word search) */
 export function normText(s: string): string {
   const up = s.toLocaleUpperCase("tr-TR").replace(/[ÇĞİIÖŞÜÂÎÛ]/g, (c) => ({ Ç: "C", Ğ: "G", İ: "I", I: "I", Ö: "O", Ş: "S", Ü: "U", Â: "A", Î: "I", Û: "U" })[c] ?? c);
   return ` ${up.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]+/g, " ").trim()} `;
@@ -135,7 +135,7 @@ export function detectVehicle(name: string): { brand: string; model: string } | 
     if (!alias && !hint) continue;
     const m = b.models.find(([kws]) => anyOf(t, kws));
     if (m) return { brand: b.brand, model: m[1] };
-    // Listede olmayan model: markadan sonraki kelimeler
+    // Model not in the list: take the words after the brand
     const after = alias ? t.slice(t.indexOf(` ${alias} `) + alias.length + 2) : t;
     const words: string[] = [];
     for (const w of after.trim().split(" ")) {
@@ -151,7 +151,7 @@ export function detectVehicle(name: string): { brand: string; model: string } | 
 
 const cache = new Map<string, ProductClass>();
 
-/** Bir satış kalemini (ürün adı + kategori) aile/alt grup/marka/modele ayırır */
+/** Splits a sale line (product name + category) into family/sub group/brand/model */
 export function classifyProduct(name: string, category?: string | null): ProductClass {
   const key = `${name}\u0000${category ?? ""}`;
   const hit = cache.get(key);
@@ -167,41 +167,41 @@ function classify(name: string, category: string | null): ProductClass {
   const cat = normText(category ?? "");
   const out = (family: string, sub: string, brand: string | null = null, model: string | null = null): ProductClass => ({ family, sub, brand, model });
 
-  // 1) Hizmet ve montaj
+  // 1) Service and installation
   const svc = firstRule(t, SERVICE_RULES);
-  if (svc) return out(FAMILY.HIZMET, svc);
+  if (svc) return out(FAMILY.SERVICE, svc);
 
-  // 2) Tavan sistemi: ada/kategoriye "tavan" yazılır, alt grup menşei (Yerli/İthal) gösterir
-  const origin = has(cat, "YERLI") || has(t, "YERLI") ? "Yerli" : has(cat, "ITHAL") || has(t, "ITHAL") ? "İthal" : "Belirtilmemiş";
+  // 2) Roof rack system: name/category says "roof"; sub group shows origin (Domestic/Imported)
+  const origin = has(cat, "DOMESTIC") || has(t, "DOMESTIC") ? "Domestic" : has(cat, "IMPORTED") || has(t, "IMPORTED") ? "Imported" : "Unspecified";
   const vehicle = detectVehicle(name);
-  if (has(t, "TAVAN") || has(cat, "TAVAN")) {
+  if (has(t, "ROOF") || has(t, "RACK") || has(cat, "ROOF") || has(cat, "RACK")) {
     return out(FAMILY.RACK, origin, vehicle?.brand ?? UNKNOWN_BRAND, vehicle?.model ?? UNKNOWN_MODEL);
   }
 
-  // Yalnızca araç adıyla girilmiş kalemler ("FIAT DOBLO", "FORD RANGER 2023") tavan sistemi satışıdır
+  // Lines entered with only a vehicle name ("FIAT DOBLO", "FORD RANGER 2023") are roof rack sales
   if (
     vehicle &&
     !firstRule(t, CARRIER_RULES) && !firstRule(t, PART_RULES) &&
-    !firstRule(t, APARAT_RULES) && !firstRule(t, KAPAK_RULES)
+    !firstRule(t, HITCH_RULES) && !firstRule(t, COVER_RULES)
   )
     return out(FAMILY.RACK, origin, vehicle.brand, vehicle.model);
 
-  // 3) Kapak ve ek donanım (taşıyıcı kapağı da buraya düşer)
-  const kapak = firstRule(t, KAPAK_RULES);
-  if (kapak || has(cat, "KAPAK")) return out(FAMILY.KAPAK, kapak ?? "Ek donanım");
+  // 3) Covers and accessories (carrier covers land here too)
+  const cover = firstRule(t, COVER_RULES);
+  if (cover || has(cat, "COVER")) return out(FAMILY.COVER, cover ?? "Accessories");
 
-  // 4) Bağlantı aparatları (parça grubundan önce)
-  const aparat = firstRule(t, APARAT_RULES);
-  if (aparat || has(cat, "APARAT")) return out(FAMILY.APARAT, aparat ?? "Bağlantı aparatı");
+  // 4) Hitch accessories (before part groups)
+  const hitch = firstRule(t, HITCH_RULES);
+  if (hitch || has(cat, "HITCH")) return out(FAMILY.HITCH, hitch ?? "Hitch accessory");
 
-  // 5) Taşıyıcılar
+  // 5) Carriers
   const carrier = firstRule(t, CARRIER_RULES);
   if (carrier) return out(FAMILY.CARRIER, carrier);
-  if (has(t, "TASIYICI") || has(cat, "TASIYICI")) return out(FAMILY.CARRIER, "Özel üretim");
+  if (has(t, "CARRIER") || has(cat, "CARRIER")) return out(FAMILY.CARRIER, "Custom build");
 
-  // 6) Yedek parçalar
+  // 6) Spare parts
   const part = firstRule(t, PART_RULES);
-  if (part || has(cat, "YEDEK PARCA") || has(cat, "PARCA")) return out(FAMILY.PART, part ?? "Muhtelif malzeme");
+  if (part || has(cat, "SPARE PART") || has(cat, "PART")) return out(FAMILY.PART, part ?? "Misc materials");
 
-  return out(FAMILY.DIGER, "Diğer ürün");
+  return out(FAMILY.OTHER, "Other product");
 }

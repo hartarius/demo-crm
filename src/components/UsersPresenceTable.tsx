@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { fmtDateTime } from "@/lib/format";
 import { fmtRelativeTr, isOnline, PRESENCE_POLL_MS } from "@/lib/presence";
-import { ResetPasswordButton } from "@/app/(app)/yonetim/forms";
-import { setRole, toggleUser } from "@/app/(app)/yonetim/actions";
+import { ResetPasswordButton } from "@/app/(app)/admin/forms";
+import { setRole, toggleUser } from "@/app/(app)/admin/actions";
 
 export type PresenceUser = {
   id: string;
@@ -26,7 +26,7 @@ function PresenceCell({ lastSeenAt, online }: { lastSeenAt: string | null; onlin
     return (
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
-        <span className="chip bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">Çevrim içi</span>
+        <span className="chip bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">Online</span>
       </span>
     );
   }
@@ -34,10 +34,10 @@ function PresenceCell({ lastSeenAt, online }: { lastSeenAt: string | null; onlin
     <span className="inline-flex flex-col gap-0.5">
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2 w-2 shrink-0 rounded-full bg-zinc-400" aria-hidden />
-        <span className="chip bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">Çevrim dışı</span>
+        <span className="chip bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">Offline</span>
       </span>
       <span className="text-[11px] text-zinc-500" title={lastSeenAt ? fmtDateTime(lastSeenAt) : undefined}>
-        Son görülme: {fmtRelativeTr(lastSeenAt)}
+        Last seen: {fmtRelativeTr(lastSeenAt)}
       </span>
     </span>
   );
@@ -45,9 +45,9 @@ function PresenceCell({ lastSeenAt, online }: { lastSeenAt: string | null; onlin
 
 function AccountBadge({ active }: { active: boolean }) {
   return active ? (
-    <span className="chip bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300">Hesap: açık</span>
+    <span className="chip bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300">Account: enabled</span>
   ) : (
-    <span className="chip bg-zinc-200 text-zinc-600">Hesap: kapalı</span>
+    <span className="chip bg-zinc-200 text-zinc-600">Account: disabled</span>
   );
 }
 
@@ -74,7 +74,7 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
         const data = (await res.json()) as PresencePayload;
         if (alive) merge(data);
       } catch {
-        /* sessiz */
+        /* silent */
       }
     };
     const id = setInterval(tick, PRESENCE_POLL_MS);
@@ -87,17 +87,17 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
 
   return (
     <>
-      {/* Masaüstü tablo */}
+      {/* Desktop table */}
       <div className="mt-5 hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase tracking-wide text-zinc-500">
             <tr>
-              <th className="py-2 pr-3">Ad</th>
-              <th className="pr-3">E-posta</th>
-              <th className="pr-3">Rol</th>
-              <th className="pr-3">Son giriş</th>
-              <th className="pr-3">Durum</th>
-              <th className="pr-3">Hesap</th>
+              <th className="py-2 pr-3">Name</th>
+              <th className="pr-3">Email</th>
+              <th className="pr-3">Role</th>
+              <th className="pr-3">Last sign-in</th>
+              <th className="pr-3">Presence</th>
+              <th className="pr-3">Account</th>
               <th />
             </tr>
           </thead>
@@ -108,7 +108,7 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
                 <tr key={u.id} className={u.active ? "" : "opacity-50"}>
                   <td className="py-2.5 pr-3 font-medium">
                     {u.name}
-                    {u.isMe && <span className="ml-1 text-xs text-zinc-400">(siz)</span>}
+                    {u.isMe && <span className="ml-1 text-xs text-zinc-400">(you)</span>}
                   </td>
                   <td className="pr-3 text-zinc-500">{u.email}</td>
                   <td className="pr-3">
@@ -118,8 +118,8 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
                       <form action={setRole} className="flex items-center gap-1">
                         <input type="hidden" name="id" value={u.id} />
                         <input type="hidden" name="role" value={u.role === "ADMIN" ? "MANAGER" : "ADMIN"} />
-                        <span className="chip bg-zinc-100 dark:bg-zinc-800">{u.role === "ADMIN" ? "Admin" : "Yönetici"}</span>
-                        <button className="text-xs text-zinc-400 hover:text-brand-600" disabled={demo} title={demo ? "Demo modunda kapalı" : undefined}>değiştir</button>
+                        <span className="chip bg-zinc-100 dark:bg-zinc-800">{u.role === "ADMIN" ? "Admin" : "Manager"}</span>
+                        <button className="text-xs text-zinc-400 hover:text-brand-600" disabled={demo} title={demo ? "Disabled in demo mode" : undefined}>change</button>
                       </form>
                     )}
                   </td>
@@ -136,7 +136,7 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
                         <ResetPasswordButton id={u.id} demo={demo} />
                         <form action={toggleUser}>
                           <input type="hidden" name="id" value={u.id} />
-                          <button className="btn-ghost px-2 text-xs" disabled={demo} title={demo ? "Demo modunda kapalı" : undefined}>{u.active ? "Kapat" : "Aç"}</button>
+                          <button className="btn-ghost px-2 text-xs" disabled={demo} title={demo ? "Disabled in demo mode" : undefined}>{u.active ? "Disable" : "Enable"}</button>
                         </form>
                       </div>
                     )}
@@ -148,7 +148,7 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
         </table>
       </div>
 
-      {/* Telefon kartları (390px) */}
+      {/* Phone cards (390px) */}
       <ul className="mt-5 space-y-3 md:hidden">
         {users.map((u) => {
           const online = isOnline(u.lastSeenAt);
@@ -158,30 +158,30 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
                 <div>
                   <p className="font-medium">
                     {u.name}
-                    {u.isMe && <span className="ml-1 text-xs text-zinc-400">(siz)</span>}
+                    {u.isMe && <span className="ml-1 text-xs text-zinc-400">(you)</span>}
                   </p>
                   <p className="text-xs text-zinc-500">{u.email}</p>
                 </div>
-                <span className="chip bg-zinc-100 dark:bg-zinc-800">{u.role === "ADMIN" ? "Admin" : "Yönetici"}</span>
+                <span className="chip bg-zinc-100 dark:bg-zinc-800">{u.role === "ADMIN" ? "Admin" : "Manager"}</span>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <PresenceCell lastSeenAt={u.lastSeenAt} online={online} />
                 <AccountBadge active={u.active} />
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500">Son giriş: {fmtDateTime(u.lastLoginAt)}</p>
+              <p className="mt-2 text-[11px] text-zinc-500">Last sign-in: {fmtDateTime(u.lastLoginAt)}</p>
               {!u.isMe && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {!u.isMe && u.role !== undefined && (
                     <form action={setRole}>
                       <input type="hidden" name="id" value={u.id} />
                       <input type="hidden" name="role" value={u.role === "ADMIN" ? "MANAGER" : "ADMIN"} />
-                      <button className="btn-ghost min-h-11 px-3 text-xs" disabled={demo} title={demo ? "Demo modunda kapalı" : undefined}>Rol değiştir</button>
+                      <button className="btn-ghost min-h-11 px-3 text-xs" disabled={demo} title={demo ? "Disabled in demo mode" : undefined}>Change role</button>
                     </form>
                   )}
                   <ResetPasswordButton id={u.id} demo={demo} />
                   <form action={toggleUser}>
                     <input type="hidden" name="id" value={u.id} />
-                    <button className="btn-ghost min-h-11 px-3 text-xs" disabled={demo} title={demo ? "Demo modunda kapalı" : undefined}>{u.active ? "Hesabı kapat" : "Hesabı aç"}</button>
+                    <button className="btn-ghost min-h-11 px-3 text-xs" disabled={demo} title={demo ? "Disabled in demo mode" : undefined}>{u.active ? "Disable account" : "Enable account"}</button>
                   </form>
                 </div>
               )}
@@ -192,4 +192,3 @@ export function UsersPresenceTable({ initialUsers, demo = false }: { initialUser
     </>
   );
 }
-

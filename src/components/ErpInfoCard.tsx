@@ -12,8 +12,8 @@ export type ErpFields = {
   erpOverdueBalance: Dec; erpContact: string | null; erpPriceList: string | null; erpSyncedAt: Date | null; erpMissingSince: Date | null;
 };
 
-/** ERP'den (muhasebe yazılımı) gelen (salt okunur) cari bilgileri */
-export function ErpInfoCard({ r, title = "ERP Bilgileri" }: { r: ErpFields; title?: string }) {
+/** (Read-only) ledger info imported from the ERP (accounting software) */
+export function ErpInfoCard({ r, title = "ERP details" }: { r: ErpFields; title?: string }) {
   if (!r.erpKey) return null;
   const cur = r.erpCurrency ?? "TL";
   const m = (v: Dec) => (v === null ? null : fmtMoney(v, cur));
@@ -24,36 +24,36 @@ export function ErpInfoCard({ r, title = "ERP Bilgileri" }: { r: ErpFields; titl
         <h2 className="flex items-center gap-2 font-semibold"><Database className="h-4 w-4 text-sky-500" />{title}</h2>
         {r.erpMissingSince ? <MissingChip /> : <span className="text-[11px] text-zinc-400">ERP</span>}
       </div>
-      {r.erpMissingSince && <p className="mb-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">{fmtDateTime(r.erpMissingSince)} tarihli aktarımda bu kayıt ERP raporunda yoktu (silinmiş ya da adı değişmiş olabilir). Kayıt silinmedi.</p>}
+      {r.erpMissingSince && <p className="mb-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">This record was missing from the ERP report imported on {fmtDateTime(r.erpMissingSince)} (it may have been deleted or renamed). The record was kept.</p>}
       <InfoList
         items={[
-          ["Cari kodu", r.erpCode],
-          ["ERP unvanı", r.erpName],
-          ["Sınıf 1", r.erpClass1],
-          ["Sınıf 2", r.erpClass2],
-          ["Para birimi", r.erpCurrency],
-          ["Borç", m(r.erpDebit)],
-          ["Alacak", m(r.erpCredit)],
-          ["Çek / senet", m(r.erpCheque)],
-          ["Vadesi geçen bakiye", overdue ? <span className="text-red-600 dark:text-red-400">{m(r.erpOverdueBalance)}</span> : m(r.erpOverdueBalance)],
-          ["Vadesi geçen gün", r.erpOverdueDays ? `${r.erpOverdueDays} gün` : null],
-          ["Vade (gün)", r.erpDueDays ? String(r.erpDueDays) : null],
-          ["Ciro", m(r.erpTurnover)],
-          ["Son tahsilat", r.erpLastCollection ? fmtDateShort(r.erpLastCollection) : null],
-          ["Sabit iskonto", r.erpFixedDiscount && Number(r.erpFixedDiscount) ? `%${r.erpFixedDiscount.toString()}` : null],
-          ["Fiyat listesi", r.erpPriceList],
-          ["Yetkili", r.erpContact],
-          ["Telefon", [r.erpPhone, r.erpPhone2].filter(Boolean).join(" · ") || null],
-          ["E-posta", r.erpEmail],
-          ["Diğer iletişim", r.erpOtherContact],
-          ["Vergi dairesi", r.erpTaxOffice],
-          ["Vergi no / TCKN", r.erpTaxNo],
-          ["Adres", r.erpAddress],
-          ["ERP notu", r.erpNotes ? <span className="whitespace-pre-wrap font-normal">{r.erpNotes}</span> : null],
-          ["ERP kayıt tarihi", r.erpRegisteredAt ? fmtDateShort(r.erpRegisteredAt) : null],
+          ["Ledger code", r.erpCode],
+          ["ERP title", r.erpName],
+          ["Class 1", r.erpClass1],
+          ["Class 2", r.erpClass2],
+          ["Currency", r.erpCurrency],
+          ["Debit", m(r.erpDebit)],
+          ["Credit", m(r.erpCredit)],
+          ["Cheques / bills", m(r.erpCheque)],
+          ["Overdue balance", overdue ? <span className="text-red-600 dark:text-red-400">{m(r.erpOverdueBalance)}</span> : m(r.erpOverdueBalance)],
+          ["Overdue days", r.erpOverdueDays ? `${r.erpOverdueDays} days` : null],
+          ["Due days", r.erpDueDays ? String(r.erpDueDays) : null],
+          ["Turnover", m(r.erpTurnover)],
+          ["Last collection", r.erpLastCollection ? fmtDateShort(r.erpLastCollection) : null],
+          ["Fixed discount", r.erpFixedDiscount && Number(r.erpFixedDiscount) ? `${r.erpFixedDiscount.toString()}%` : null],
+          ["Price list", r.erpPriceList],
+          ["Contact", r.erpContact],
+          ["Phone", [r.erpPhone, r.erpPhone2].filter(Boolean).join(" · ") || null],
+          ["Email", r.erpEmail],
+          ["Other contact", r.erpOtherContact],
+          ["Tax office", r.erpTaxOffice],
+          ["Tax no / ID", r.erpTaxNo],
+          ["Address", r.erpAddress],
+          ["ERP note", r.erpNotes ? <span className="whitespace-pre-wrap font-normal">{r.erpNotes}</span> : null],
+          ["ERP registration date", r.erpRegisteredAt ? fmtDateShort(r.erpRegisteredAt) : null],
         ]}
       />
-      <p className="mt-3 border-t border-zinc-100 pt-2 text-[11px] text-zinc-400 dark:border-zinc-800">Son ERP aktarımı: {fmtDateTime(r.erpSyncedAt)} · bu alanlar elle değiştirilmez, aktarımda yenilenir (demo verisi).</p>
+      <p className="mt-3 border-t border-zinc-100 pt-2 text-[11px] text-zinc-400 dark:border-zinc-800">Last ERP import: {fmtDateTime(r.erpSyncedAt)} · these fields are not edited by hand; they are refreshed on import (demo data).</p>
     </div>
   );
 }

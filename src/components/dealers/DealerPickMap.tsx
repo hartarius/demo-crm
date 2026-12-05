@@ -25,7 +25,7 @@ function Recenter({ value, version }: { value: LL; version: number }) {
   const map = useMap();
   useEffect(() => {
     if (value) map.flyTo([value.lat, value.lng], Math.max(map.getZoom(), 10), { duration: 0.8 });
-    // yalnızca dışarıdan (adresten bul) gelen değişikliklerde
+    // only for changes coming from outside (find from address)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
   return null;

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { ChatHint } from "./ChatHint";
-import type { NoteState } from "@/app/(app)/tedarikciler/actions";
+import type { NoteState } from "@/app/(app)/suppliers/actions";
 
 export function NotesForm({ id, notes, action, placeholder, readOnly = false }: { id: string; notes: string | null; action: (p: NoteState, f: FormData) => Promise<NoteState>; placeholder?: string; readOnly?: boolean }) {
   const [state, formAction, pending] = useActionState<NoteState, FormData>(action, {});
@@ -16,9 +16,9 @@ export function NotesForm({ id, notes, action, placeholder, readOnly = false }: 
   return (
     <form action={formAction} className="space-y-2">
       <input type="hidden" name="id" value={id} />
-      <textarea name="notes" defaultValue={notes ?? ""} rows={4} className="input" placeholder={placeholder ?? "Notlar (yalnızca CRM'de, ERP aktarımı değiştirmez)"} />
+      <textarea name="notes" defaultValue={notes ?? ""} rows={4} className="input" placeholder={placeholder ?? "Notes (CRM-only; the ERP import never touches them)"} />
       <div className="flex items-center gap-3">
-        <button className="btn-secondary" disabled={pending}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Kaydet</button>
+        <button className="btn-secondary" disabled={pending}>{pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save</button>
         {state.ok && <span className="text-sm text-emerald-600">{state.ok}</span>}
         {state.error && <span className="text-sm text-red-600">{state.error}</span>}
       </div>

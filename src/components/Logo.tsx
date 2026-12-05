@@ -6,7 +6,7 @@ export function Logo({ className = "" }: { className?: string }) {
       </div>
       <div className="leading-tight">
         <div className="text-sm font-semibold">Demo CRM</div>
-        <div className="text-[11px] text-zinc-500 dark:text-zinc-400">CRM ve Rapor Paneli</div>
+        <div className="text-[11px] text-zinc-500 dark:text-zinc-400">CRM & Reporting Dashboard</div>
       </div>
     </div>
   );

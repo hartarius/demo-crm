@@ -2,7 +2,7 @@
 
 import { MessageCircle } from "lucide-react";
 
-/** Salt okunur kullanıcılar için: düzenleme yerine Satış Asistanı sohbetini açar. */
+/** For read-only users: opens the Sales Assistant chat instead of an edit form. */
 export function ChatHint({ className = "" }: { className?: string }) {
   return (
     <button
@@ -10,7 +10,7 @@ export function ChatHint({ className = "" }: { className?: string }) {
       onClick={() => window.dispatchEvent(new Event("crm-chat-open"))}
       className={`inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-brand-600 ${className}`}
     >
-      <MessageCircle className="h-3.5 w-3.5" /> Değişiklik için Satış Asistanı&apos;na yazın
+      <MessageCircle className="h-3.5 w-3.5" /> Ask the Sales Assistant for changes
     </button>
   );
 }

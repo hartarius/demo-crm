@@ -1,6 +1,6 @@
 /**
- * Vercel build sırasında çağrılır: veritabanı (User tablosu) boşsa demo veriyi yükler.
- * Boş değilse hiçbir şey yapmaz (mevcut veri korunur).
+ * Called during the Vercel build: loads the demo data if the database (User table) is empty.
+ * Otherwise does nothing (existing data is preserved).
  */
 import { PrismaClient } from "@prisma/client";
 import { resetDemoData } from "../src/lib/demo/seed";
@@ -11,9 +11,9 @@ async function main() {
   const users = await prisma.user.count();
   if (users === 0) {
     const counts = await resetDemoData(prisma);
-    console.log(`Demo verileri yüklendi: ${JSON.stringify(counts)}`);
+    console.log(`Demo data loaded: ${JSON.stringify(counts)}`);
   } else {
-    console.log(`Veritabanı boş değil (${users} kullanıcı); demo seed atlandı.`);
+    console.log(`Database is not empty (${users} users); demo seed skipped.`);
   }
 }
 

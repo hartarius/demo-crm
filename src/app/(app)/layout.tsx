@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatBubble } from "@/components/ChatBubble";
 import { PresenceHeartbeat } from "@/components/PresenceHeartbeat";
-import { logoutAction } from "../giris/actions";
+import { logoutAction } from "../login/actions";
 
 export const dynamic = "force-dynamic";
 

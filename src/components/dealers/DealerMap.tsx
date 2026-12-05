@@ -65,9 +65,9 @@ function FitBounds({ points, signal, city }: { points: [number, number][]; signa
           ? L.latLngBounds([points[0], points[0]]).pad(0.6)
           : L.latLngBounds(TR_FIT as L.LatLngBoundsLiteral);
     if (ib && points.length) target.extend(L.latLngBounds(points));
-    // filtre yokken tüm Türkiye görünsün
+    // show all of Türkiye when there is no filter
     if (!ib && points.length > 8) target.extend(L.latLngBounds(TR_FIT as L.LatLngBoundsLiteral));
-    // giriş animasyonu: önce tüm Türkiye, sonra bayilere süzül
+    // intro animation: all of Türkiye first, then glide to the dealers
     const t = setTimeout(() => map.flyToBounds(target, opts), first.current ? 450 : 0);
     first.current = false;
     return () => clearTimeout(t);
@@ -158,25 +158,25 @@ function DealerPopup({ d, canEdit }: { d: DealerDTO; canEdit: boolean }) {
         </div>
       )}
       <div className="flex items-center gap-1.5 text-[11px] text-zinc-500" title={m.hint}>
-        <span className="inline-block h-2 w-2 rounded-full" style={{ background: m.color }} /> Konum: {m.label}
+        <span className="inline-block h-2 w-2 rounded-full" style={{ background: m.color }} /> Location: {m.label}
       </div>
       {d.customer ? (
         <div className="rounded-lg bg-zinc-50 p-2 text-xs ring-1 ring-zinc-200">
-          <div className="mb-1 font-medium text-zinc-700">Satış özeti</div>
+          <div className="mb-1 font-medium text-zinc-700">Sales summary</div>
           <div className="grid grid-cols-3 gap-1 text-center">
-            <div><div className="font-semibold text-zinc-900">{fmtTRY(d.customer.total)}</div><div className="text-[10px] text-zinc-500">Toplam ciro</div></div>
-            <div><div className="font-semibold text-zinc-900">{d.customer.count}</div><div className="text-[10px] text-zinc-500">Fatura</div></div>
-            <div><div className="font-semibold text-zinc-900">{d.customer.last ? fmtDateShort(d.customer.last) : "—"}</div><div className="text-[10px] text-zinc-500">Son alım</div></div>
+            <div><div className="font-semibold text-zinc-900">{fmtTRY(d.customer.total)}</div><div className="text-[10px] text-zinc-500">Total turnover</div></div>
+            <div><div className="font-semibold text-zinc-900">{d.customer.count}</div><div className="text-[10px] text-zinc-500">Invoices</div></div>
+            <div><div className="font-semibold text-zinc-900">{d.customer.last ? fmtDateShort(d.customer.last) : "—"}</div><div className="text-[10px] text-zinc-500">Last purchase</div></div>
           </div>
-          <Link href={`/musteriler/${d.customer.id}`} className="mt-2 block truncate text-center font-medium text-brand-600 hover:underline">{d.customer.name} →</Link>
+          <Link href={`/customers/${d.customer.id}`} className="mt-2 block truncate text-center font-medium text-brand-600 hover:underline">{d.customer.name} →</Link>
         </div>
       ) : (
-        <div className="text-[11px] italic text-zinc-400">CRM müşterisiyle eşleşmedi</div>
+        <div className="text-[11px] italic text-zinc-400">Not matched to a CRM customer</div>
       )}
       <div className="flex gap-3 pt-1 text-xs">
-        {canEdit && <Link href={`/bayiler/${d.id}/duzenle`} className="font-medium text-zinc-700 hover:text-brand-600">Düzenle</Link>}
-        {d.mapsUrl && <a href={d.mapsUrl} target="_blank" rel="noreferrer" className="font-medium text-zinc-700 hover:text-brand-600">Google Haritalar</a>}
-        {d.lat != null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`} target="_blank" rel="noreferrer" className="font-medium text-zinc-700 hover:text-brand-600">Yol tarifi</a>}
+        {canEdit && <Link href={`/dealers/${d.id}/edit`} className="font-medium text-zinc-700 hover:text-brand-600">Edit</Link>}
+        {d.mapsUrl && <a href={d.mapsUrl} target="_blank" rel="noreferrer" className="font-medium text-zinc-700 hover:text-brand-600">Google Maps</a>}
+        {d.lat != null && <a href={`https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`} target="_blank" rel="noreferrer" className="font-medium text-zinc-700 hover:text-brand-600">Directions</a>}
       </div>
     </div>
   );

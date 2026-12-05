@@ -11,7 +11,7 @@ export type Col = { key: string; label: string; type?: "text" | "int" | "num" | 
 type Row = Record<string, string | number | null | undefined>;
 
 const TZ = "Europe/Istanbul";
-const fmtDate = (v: string) => new Intl.DateTimeFormat("tr-TR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(v));
+const fmtDate = (v: string) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "2-digit", day: "2-digit", year: "numeric" }).format(new Date(v));
 
 function cell(v: Row[string], c: Col, currency: string) {
   if (v === null || v === undefined || v === "") return "—";
@@ -38,7 +38,7 @@ export function DataTable({ rows, cols, currency = "TL", fileName, initialSort, 
       const x = a[sort.key], y = b[sort.key];
       if (x === null || x === undefined) return 1;
       if (y === null || y === undefined) return -1;
-      const r = numeric ? Number(x) - Number(y) : String(x).localeCompare(String(y), "tr");
+      const r = numeric ? Number(x) - Number(y) : String(x).localeCompare(String(y), "en");
       return sort.dir === "asc" ? r : -r;
     });
   }, [rows, cols, sort]);
@@ -56,7 +56,7 @@ export function DataTable({ rows, cols, currency = "TL", fileName, initialSort, 
   return (
     <div data-testid={testId}>
       <div className="mb-2 flex items-center justify-between gap-2 text-xs text-zinc-500">
-        <span>{fmtInt(rows.length)} satır</span>
+        <span>{fmtInt(rows.length)} rows</span>
         <button type="button" onClick={download} className="btn-secondary px-3 py-1 text-xs" data-testid="csv-export"><Download className="h-3.5 w-3.5" /> CSV / Excel</button>
       </div>
       <div className="overflow-x-auto">
@@ -90,7 +90,7 @@ export function DataTable({ rows, cols, currency = "TL", fileName, initialSort, 
         </table>
       </div>
       {sorted.length > shown && (
-        <button type="button" onClick={() => setShown((s) => s + 50)} className="btn-ghost mt-2 w-full text-xs">Daha fazla göster ({fmtInt(sorted.length - shown)} satır daha)</button>
+        <button type="button" onClick={() => setShown((s) => s + 50)} className="btn-ghost mt-2 w-full text-xs">Show more ({fmtInt(sorted.length - shown)} more rows)</button>
       )}
     </div>
   );

@@ -5,8 +5,8 @@ export default function Forbidden() {
     <main className="grid min-h-[60vh] place-items-center text-center">
       <div>
         <div className="text-6xl font-bold text-brand-500">403</div>
-        <p className="mt-2 text-zinc-500">Bu sayfayı görme yetkiniz yok.</p>
-        <Link href="/" className="btn-primary mt-6">Panele dön</Link>
+        <p className="mt-2 text-zinc-500">You are not allowed to view this page.</p>
+        <Link href="/" className="btn-primary mt-6">Back to dashboard</Link>
       </div>
     </main>
   );

@@ -1,4 +1,4 @@
-/** Bayi sayısına göre il dolgu rengi (marka turuncusu rampası). Leaflet'siz; sunucuda da içe aktarılabilir. */
+/** Province fill color by dealer count (brand-orange ramp). No Leaflet needed; importable on the server too. */
 export const CHORO_STEPS: { min: number; color: string; label: string }[] = [
   { min: 10, color: "#ff7238", label: "10+" },
   { min: 5, color: "#ef4a10", label: "5–9" },

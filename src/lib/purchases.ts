@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
-/** Alış belgelerinin para birimi bazında toplamları (para birimleri asla birbirine eklenmez) */
+/** Purchase totals by currency (currencies are never summed across each other) */
 export async function purchaseTotals(db: PrismaClient, where: Prisma.PurchaseWhereInput) {
   const g = await db.purchase.groupBy({
     by: ["currency"], where, _count: { _all: true },

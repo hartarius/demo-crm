@@ -1,7 +1,7 @@
 /**
- * Herkese açık demo hesabı.
- * Demo kullanıcısında kullanıcı/bot/anahtar yönetimi ve şifre değiştirme kapalıdır;
- * müşteri/iş/bayi/not işlemleri serbesttir (veriler her gece sıfırlanır).
+ * Public demo account.
+ * User/bot/key management and password change are disabled for the demo user;
+ * customer/job/dealer/note operations are open (data resets every night).
  */
 export const DEMO_EMAIL = "demo@example.com";
 
@@ -9,5 +9,5 @@ export function isDemoUser(u: { email: string } | null | undefined): boolean {
   return !!u && u.email.toLowerCase() === DEMO_EMAIL;
 }
 
-/** Demo hesabında kapalı işlemlerin standart yanıtı */
-export const DEMO_BLOCKED = "Demo hesabında bu işlem kapalı.";
+/** Standard response for operations disabled on the demo account */
+export const DEMO_BLOCKED = "This action is disabled for the demo account.";

@@ -6,15 +6,15 @@ export { GEO_ACCURACY, accuracyMeta } from "./dealer-meta";
 
 const GENERIC = new Set(["LTD", "STI", "SAN", "TIC", "VE", "AS", "A", "S", "OTO", "OTOMOTIV", "MUH", "MUHENDISLIK", "INS", "TURIZM", "LIMITED", "SIRKETI", "ANONIM", "DIS", "PAZ", "IC"]);
 
-/** Ad eşleştirme anahtarı: Türkçe katlanmış, şirket ekleri atılmış kelimeler */
+/** Name matching key: Turkish-folded words with company suffixes dropped */
 export function nameTokens(s: string | null | undefined): string[] {
   return normalizeName(s ?? "").split(" ").filter((t) => t.length > 1 && !GENERIC.has(t));
 }
 
 export type MatchCandidate = { id: string; name: string; city: string | null; phones: string[]; sales: number };
-export type MatchResult = { customerId: string; method: "telefon" | "ad"; customerName: string } | null;
+export type MatchResult = { customerId: string; method: "phone" | "name"; customerName: string } | null;
 
-/** Bayiyi CRM müşterisiyle eşleştirir: önce telefon (son 10 hane), sonra ad (+ şehir). Belirsizse eşleştirmez. */
+/** Matches a dealer to a CRM customer: first phone (last 10 digits), then name (+ city). Skips when ambiguous. */
 export function matchDealer(
   d: { name: string; title?: string | null; phone?: string | null; city?: string | null },
   customers: MatchCandidate[],
@@ -25,7 +25,7 @@ export function matchDealer(
     const hits = customers.filter((c) => c.phones.includes(pk));
     if (hits.length) {
       const b = best(hits);
-      return { customerId: b.id, method: "telefon", customerName: b.name };
+      return { customerId: b.id, method: "phone", customerName: b.name };
     }
   }
   const cityKey = normalizeName(d.city ?? "");
@@ -42,13 +42,13 @@ export function matchDealer(
     const pool = sameCity.length ? sameCity : hits.length === 1 ? hits : [];
     if (pool.length) {
       const b = best(pool);
-      return { customerId: b.id, method: "ad", customerName: b.name };
+      return { customerId: b.id, method: "name", customerName: b.name };
     }
   }
   return null;
 }
 
-/** Eşleştirme için müşteri listesi (telefon anahtarları ve satış sayısıyla) */
+/** Customer list for matching (with phone keys and sales count) */
 export async function loadMatchCandidates(db: PrismaClient): Promise<MatchCandidate[]> {
   const rows = await db.customer.findMany({
     select: { id: true, companyName: true, erpName: true, city: true, phones: true, erpPhone: true, erpPhone2: true, erpAddress: true, _count: { select: { sales: true } } },
@@ -64,7 +64,7 @@ export async function loadMatchCandidates(db: PrismaClient): Promise<MatchCandid
 
 export type SalesSummary = { count: number; total: number; last: Date | null };
 
-/** Müşteri başına satış özeti (iadeler hariç, TL) */
+/** Per-customer sales summary (returns excluded, TL) */
 export async function salesSummaries(db: PrismaClient, customerIds: string[]): Promise<Map<string, SalesSummary>> {
   const map = new Map<string, SalesSummary>();
   if (!customerIds.length) return map;
@@ -82,14 +82,14 @@ export async function salesSummaries(db: PrismaClient, customerIds: string[]): P
   return map;
 }
 
-// --- Yerel il merkezi verisi (dış servis çağrısı yok) -------------------------------------------
+// --- Local province center data (no external service calls) -------------------------------------------
 type IlProps = { p: number; n: string; c: [number, number] };
 const FEATURES = (provincesGeo as unknown as { features: { properties: IlProps }[] }).features;
 const CENTROIDS: { key: string; name: string; lat: number; lng: number }[] = FEATURES.map((f) => ({
   key: asciiKey(f.properties.n), name: f.properties.n, lat: f.properties.c[0], lng: f.properties.c[1],
 }));
 
-/** Sorgu metninde geçen ilin merkezi koordinatı (yaklaşık konum). Bulunamazsa null. */
+/** Center coordinates of a province mentioned in the query (approximate location). Null if not found. */
 export function provinceCentroid(q: string): { lat: number; lng: number; display: string } | null {
   const key = asciiKey(q);
   if (!key) return null;
@@ -100,15 +100,15 @@ export function provinceCentroid(q: string): { lat: number; lng: number; display
 }
 
 /**
- * Adres → koordinat. Bu demo sürümünde dış servis (Nominatim vb.) çağrılmaz:
- * yalnızca adresteki il adı bulunursa il merkezini "yaklaşık konum" olarak döner.
+ * Address → coordinates. This demo build makes no external service calls (Nominatim etc.):
+ * if a province name is found in the address, the province center is returned as an "approximate location".
  */
 export async function geocodeAddress(q: string): Promise<{ lat: number; lng: number; display: string; level: "city" } | null> {
   const hit = provinceCentroid(q);
   return hit ? { ...hit, level: "city" } : null;
 }
 
-/** Bayi listesi + bağlı müşteri satış özeti (sayfa ve Excel için) */
+/** Dealer list + linked customer sales summary (for the page and Excel) */
 export async function loadDealers(db: PrismaClient): Promise<import("./dealer-meta").DealerDTO[]> {
   const rows = await db.dealer.findMany({
     orderBy: [{ city: "asc" }, { name: "asc" }],

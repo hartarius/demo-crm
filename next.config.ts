@@ -4,11 +4,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["bcryptjs", "exceljs"],
   experimental: {
-    // Gövde boyutu sınırları: dosya eki yüklemesi bu sürümde kapalı; 5 MB yeterli.
+    // Body size limits: file attachment upload is disabled in this build; 5 MB is plenty.
     middlewareClientMaxBodySize: "5mb",
-    authInterrupts: true, // forbidden() → 403 (Yönetim > Bot sohbetleri yalnızca admin)
+    authInterrupts: true, // forbidden() → 403 (Admin > Bot chats is admin-only)
     serverActions: {
-      // İzinli alan adları (virgülle ayrılmış); tanımlı değilse varsayılan boştur.
+      // Allowed origins (comma-separated); defaults to none when unset.
       allowedOrigins: (process.env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
       bodySizeLimit: "5mb",
     },

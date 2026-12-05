@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Karo sunucusu olmadan temsili Türkiye haritası: 81 il sınırı (Natural Earth, kamu malı,
- * sadeleştirilmiş, repoda) Leaflet SVG katmanı olarak çizilir. İl adları, üzerine gelince
- * vurgulama, bayi sayısına göre renklendirme (koroplet) ve ile tıklama burada.
+ * Representative Türkiye map with no tile server: the 81 province borders (Natural Earth,
+ * public domain, simplified, in-repo) are drawn as a Leaflet SVG layer. Province labels,
+ * hover highlighting, dealer-count coloring (choropleth) and click-to-filter live here.
  */
 import { useEffect, useRef } from "react";
 import L from "leaflet";
@@ -16,13 +16,13 @@ type IlProps = { p: number; n: string; c: [number, number] };
 type IlFeature = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon, IlProps>;
 export const IL_GEO = iller as unknown as GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, IlProps>;
 
-/** Harita sınırı (Türkiye + biraz deniz) */
+/** Map bounds (Türkiye + a bit of sea) */
 export const TR_BOUNDS: L.LatLngBoundsExpression = [[34.4, 24.0], [43.6, 46.6]];
 export const TR_FIT: L.LatLngBoundsExpression = [[35.8, 25.7], [42.1, 44.8]];
 
 export const MAP_BG = "radial-gradient(ellipse 80% 70% at 50% 45%, #1b1b20 0%, #0e0e11 60%, #09090b 100%)";
 
-/** İl adını bul (tr-TR duyarsız) */
+/** Find a province by name (Turkish-diacritics-insensitive) */
 export function findIl(name: string | null | undefined): IlFeature | undefined {
   const k = foldTr(name);
   return k ? (IL_GEO.features as IlFeature[]).find((f) => foldTr(f.properties.n) === k) : undefined;
@@ -66,7 +66,7 @@ export function TurkeyProvinces({
     };
   };
 
-  // İl katmanı (bir kez)
+  // Province layer (created once)
   useEffect(() => {
     if (!map.getPane("il-labels")) {
       const p = map.createPane("il-labels");
@@ -75,7 +75,7 @@ export function TurkeyProvinces({
     }
     const layer = L.geoJSON(IL_GEO, {
       style: (f) => styleOf(f as IlFeature),
-      bubblingMouseEvents: picker, // seçicide tıklama haritaya geçsin (konum seçme)
+      bubblingMouseEvents: picker, // in picker mode, clicks pass through to the map (location picking)
       onEachFeature: (f, lyr) => {
         const props = (f as IlFeature).properties;
         const path = lyr as L.Path;
@@ -87,7 +87,7 @@ export function TurkeyProvinces({
           const n = countOf(props.n);
           return picker
             ? `<b>${esc(props.n)}</b>`
-            : `<b>${esc(props.n)}</b><span class="il-tip-n">${n ? `${n} bayi` : "Bayi yok"}</span>`;
+            : `<b>${esc(props.n)}</b><span class="il-tip-n">${n ? `${n} dealers` : "No dealers"}</span>`;
         }, { sticky: true, direction: "top", offset: [0, -8], className: "il-tip", opacity: 1 });
         path.on("mouseover", () => { path.setStyle(styleOf(f as IlFeature, true)); path.bringToFront(); });
         path.on("mouseout", () => path.setStyle(styleOf(f as IlFeature)));
@@ -109,7 +109,7 @@ export function TurkeyProvinces({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, picker]);
 
-  // Renkler ve etiketler sayılar/seçili il değişince
+  // Colors and labels refresh when counts/selected province change
   const sig = `${active ?? ""}|${counts ? [...counts.entries()].map((e) => e.join(":")).join(",") : ""}`;
   useEffect(() => {
     layerRef.current?.eachLayer((l) => {

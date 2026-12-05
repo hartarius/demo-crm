@@ -17,7 +17,7 @@ const fmtAxis = (v: number, kind: ValueKind, cur: string) => (kind === "money" ?
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 
-/** Kapsayıcı genişliğini izler (eksen etiketlerinin sığıp sığmadığına karar vermek için) */
+/** Tracks the container width (to decide whether axis labels fit) */
 export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
@@ -32,7 +32,7 @@ export function useWidth<T extends HTMLElement>() {
   return [ref, w] as const;
 }
 
-const CHAR_PX = 6.2; // 11px yazı tipinde ortalama karakter genişliği
+const CHAR_PX = 6.2; // average character width at the 11px font size
 const wrapWords = (s: string, max: number) => {
   const lines: string[] = [];
   let cur = "";
@@ -45,7 +45,7 @@ const wrapWords = (s: string, max: number) => {
   return lines;
 };
 export type TickMode = { mode: "flat" | "wrap" | "angle"; height: number; maxChars: number };
-/** Kategori ekseninde uzun etiketler: sığarsa düz, 2 satıra sığarsa alt alta, yoksa eğik yazılır */
+/** Long labels on the category axis: flat if they fit, stacked on 2 lines if possible, angled otherwise */
 export function tickMode(labels: string[], plotWidth: number): TickMode {
   const n = Math.max(1, labels.length);
   const slot = plotWidth > 0 ? plotWidth / n : 80;
@@ -80,8 +80,8 @@ export function SmartTick({ x = 0, y = 0, payload, tm, fill = "#a1a1aa" }: TickP
   );
 }
 
-/** Aylık ciro (sütun) + fatura sayısı (çizgi) */
-export function ComboTrend({ data, currency, height = 300, barKey = "revenue", barName = "Ciro (KDV hariç)", lineKey = "invoices", lineName = "Fatura" }: {
+/** Monthly revenue (bars) + invoice count (line) */
+export function ComboTrend({ data, currency, height = 300, barKey = "revenue", barName = "Revenue (excl. VAT)", lineKey = "invoices", lineName = "Invoices" }: {
   data: Record<string, string | number>[]; currency: string; height?: number; barKey?: string; barName?: string; lineKey?: string; lineName?: string;
 }) {
   return (
@@ -106,8 +106,8 @@ export function ComboTrend({ data, currency, height = 300, barKey = "revenue", b
 }
 
 export type RankItem = { label: string; value: number; href?: string; sub?: string; color?: string };
-/** Yatay sıralama grafiği; çubuğa tıklayınca ilgili ayrıntıya gider */
-export function RankBar({ data, kind, currency = "TL", color = "#4f46e5", name = "Değer", labelWidth = 190, rowHeight = 30 }: {
+/** Horizontal ranking chart; clicking a bar navigates to the matching detail */
+export function RankBar({ data, kind, currency = "TL", color = "#4f46e5", name = "Value", labelWidth = 190, rowHeight = 30 }: {
   data: RankItem[]; kind: ValueKind; currency?: string; color?: string; name?: string; labelWidth?: number; rowHeight?: number;
 }) {
   const router = useRouter();
@@ -131,8 +131,8 @@ export function RankBar({ data, kind, currency = "TL", color = "#4f46e5", name =
   );
 }
 
-/** Halka grafik: ortada toplam, üstüne gelince dilim büyür */
-export function Donut({ data, kind, currency = "TL", centerLabel = "Toplam", height = 260 }: { data: RankItem[]; kind: ValueKind; currency?: string; centerLabel?: string; height?: number }) {
+/** Donut chart: total in the center, slice grows on hover */
+export function Donut({ data, kind, currency = "TL", centerLabel = "Total", height = 260 }: { data: RankItem[]; kind: ValueKind; currency?: string; centerLabel?: string; height?: number }) {
   const [active, setActive] = useState<number | undefined>(undefined);
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   const shown = active !== undefined ? data[active] : null;
@@ -172,7 +172,7 @@ export function Donut({ data, kind, currency = "TL", centerLabel = "Toplam", hei
 }
 
 export type Series = { key: string; name: string; color?: string };
-/** Çok serili aylık eğilim (çizgi) */
+/** Multi-series monthly trend (lines) */
 export function MultiLine({ data, series, kind, currency = "TL", height = 300 }: { data: Record<string, string | number>[]; series: Series[]; kind: ValueKind; currency?: string; height?: number }) {
   return (
     <div style={{ height }} className="w-full">
@@ -190,7 +190,7 @@ export function MultiLine({ data, series, kind, currency = "TL", height = 300 }:
   );
 }
 
-/** Yığılmış aylık sütunlar (aile kırılımı vb.) */
+/** Stacked monthly bars (family breakdown etc.) */
 export function StackedBars({ data, series, kind, currency = "TL", height = 300 }: { data: Record<string, string | number>[]; series: Series[]; kind: ValueKind; currency?: string; height?: number }) {
   return (
     <div style={{ height }} className="w-full">
@@ -208,12 +208,12 @@ export function StackedBars({ data, series, kind, currency = "TL", height = 300 
   );
 }
 
-/** Dikey sütunlar (dağılım/histogram). Uzun kategori adları alt alta ya da eğik yazılır, tam adı ipucunda görünür. */
-export function ColumnBars({ data, kind, currency = "TL", name = "Değer", color = "#0ea5e9", height = 260 }: { data: RankItem[]; kind: ValueKind; currency?: string; name?: string; color?: string; height?: number }) {
+/** Vertical bars (distribution/histogram). Long category names wrap or angle; the full name shows in the tooltip. */
+export function ColumnBars({ data, kind, currency = "TL", name = "Value", color = "#0ea5e9", height = 260 }: { data: RankItem[]; kind: ValueKind; currency?: string; name?: string; color?: string; height?: number }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const yW = 48;
   const tm = tickMode(data.map((d) => d.label), w - yW - 12);
-  // Sütun başı değer etiketleri dar sütunlarda birbirine biner; o zaman yalnızca ipucunda gösterilir
+  // Value labels on bar heads collide on narrow bars; then they only show in the tooltip
   const showValues = w === 0 || (w - yW - 12) / Math.max(1, data.length) >= (kind === "money" ? 52 : 30);
   return (
     <div ref={ref} style={{ height: height + Math.max(0, tm.height - 24) }} className="w-full">
@@ -232,7 +232,7 @@ export function ColumnBars({ data, kind, currency = "TL", name = "Değer", color
   );
 }
 
-/** KPI kartı içi minik eğilim */
+/** Tiny trend line for KPI cards */
 export function Sparkline({ data, color = "#4f46e5" }: { data: number[]; color?: string }) {
   const d = data.map((v, i) => ({ i, v }));
   const id = `sp${color.replace("#", "")}`;

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Demo CRM", template: "%s · Demo CRM" },
-  description: "Grok ile geliştirilmiş CRM ve rapor paneli – herkese açık demo",
+  description: "A CRM and reporting dashboard built end-to-end with Grok — public demo",
   robots: { index: false, follow: false },
   icons: { icon: "/icon.svg" },
 };
@@ -16,7 +16,7 @@ const themeScript = `try{var t=localStorage.getItem('demo-theme');if(t==='dark'|
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

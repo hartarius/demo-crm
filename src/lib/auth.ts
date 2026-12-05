@@ -18,8 +18,8 @@ export async function verifyPassword(pw: string, hash: string) {
 }
 
 export function passwordProblem(pw: string): string | null {
-  if (pw.length < 10) return "Şifre en az 10 karakter olmalı.";
-  if (!/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(pw) || !/\d/.test(pw)) return "Şifre en az bir harf ve bir rakam içermeli.";
+  if (pw.length < 10) return "Password must be at least 10 characters.";
+  if (!/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(pw) || !/\d/.test(pw)) return "Password must contain at least one letter and one digit.";
   return null;
 }
 
@@ -62,7 +62,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 export async function requireUser(): Promise<CurrentUser> {
   const u = await getCurrentUser();
-  if (!u) redirect("/giris");
+  if (!u) redirect("/login");
   return u;
 }
 
@@ -76,8 +76,8 @@ export async function requireAdmin(): Promise<CurrentUser> {
   return u;
 }
 
-// --- Kalıcı giriş denemesi sınırlayıcı (DB; yeniden başlatmada sıfırlanmaz) ---
-// 15 dk içinde 10 hatalı deneme (email|ip) → 15 dk geçici engel. Kalıcı kilit yok.
+// --- Persistent login attempt limiter (DB-backed; survives restarts) ---
+// 10 failed attempts (email|ip) within 15 min → 15 min temporary block. No permanent lock.
 const WINDOW = 15 * 60_000;
 const MAX = 10;
 const BLOCK = 15 * 60_000;
@@ -104,9 +104,9 @@ export async function loginFailed(key: string) {
     }
     const count = a.count + 1;
     await prisma.loginAttempt.update({ where: { key }, data: { count, blockedUntil: count >= MAX ? new Date(now.getTime() + BLOCK) : null } });
-    // eski kayıtları temizle
+    // clean up old records
     await prisma.loginAttempt.deleteMany({ where: { firstAt: { lt: new Date(now.getTime() - 24 * 3600_000) } } });
-  } catch { /* sınırlayıcı hatası girişi engellemesin */ }
+  } catch { /* limiter errors must not block login */ }
 }
 export async function loginSucceeded(key: string) {
   await prisma.loginAttempt.delete({ where: { key } }).catch(() => {});

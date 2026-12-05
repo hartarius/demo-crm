@@ -1,11 +1,11 @@
 /**
- * DEMO VERİSİ — tamamen kurgusal örnek kayıtlar.
+ * DEMO DATA — completely fictional sample records.
  * ------------------------------------------------
- * resetDemoData(prisma): tüm uygulama tablolarını temizler ve aşağıdaki örnek veriyi yeniden üretir:
- *   ~60 müşteri, ~25 tedarikçi, ~120 iş, ~400 satış belgesi (+kalemler), ~80 alış belgesi (+kalemler),
- *   ~30 bayi, genel botlar ve ~12 örnek rapor, demo kullanıcısı için sohbetler.
- * Tüm adlar/e-postalar/telefonlar sahtedir (örnek: "Örnek Lojistik Ltd. Şti.", @example.com, 0555 000 xx xx).
- * Rastgelelik tohumlu (deterministik) olduğu için her çalıştırmada benzer bir veri seti oluşur.
+ * resetDemoData(prisma): clears all application tables and regenerates the sample data below:
+ *   ~60 customers, ~25 suppliers, ~120 jobs, ~400 sale documents (+lines), ~80 purchase documents (+lines),
+ *   ~30 dealers, general bots and ~12 sample reports, chats for the demo user.
+ * All names/emails/phones are fake (e.g. "Sample Logistics Ltd.", @example.com, 0555 000 xx xx).
+ * Randomness is seeded (deterministic), so each run produces a similar dataset.
  */
 import { randomBytes } from "crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
@@ -21,7 +21,7 @@ export type DemoCounts = {
   dealers: number; reports: number; conversations: number; chatMessages: number; erpImports: number;
 };
 
-// --- Tohumlu rastgelelik (deterministik) --------------------------------------------------------
+// --- Seeded randomness (deterministic) --------------------------------------------------------
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -40,273 +40,273 @@ const pad = (n: number | string, w = 4) => String(n).padStart(w, "0");
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400_000);
 const daysFrom = (d: Date, n: number) => new Date(d.getTime() + n * 86400_000);
 
-// --- İl merkezleri (İzmir hariç) ---------------------------------------------------------------
+// --- Province centers ---------------------------------------------------------------------------
 
 type IlProps = { p: number; n: string; c: [number, number] };
 const FEATURES = (provincesGeo as unknown as { features: { properties: IlProps }[] }).features;
-const PROVINCES: { name: string; lat: number; lng: number }[] = FEATURES
-  .map((f) => ({ name: f.properties.n, lat: f.properties.c[0], lng: f.properties.c[1] }))
-  .filter((p) => p.name !== "İzmir");
+const PROVINCES: { p: number; name: string; lat: number; lng: number }[] = FEATURES
+  .map((f) => ({ p: f.properties.p, name: f.properties.n, lat: f.properties.c[0], lng: f.properties.c[1] }))
+  .filter((p) => p.p !== 35);
 
-// --- Kurgusal ad malzemeleri -------------------------------------------------------------------
+// --- Fictional name ingredients ------------------------------------------------------------------
 
-const ADJ = ["Örnek", "Deneme", "Numune", "Mavi Kuş", "Yeşil Vadi", "Kuzey Yıldızı", "Güneş", "Ay Işığı", "Deniz Yıldızı", "Kurgu", "Test", "Birinci Numune"] as const;
+const ADJ = ["Sample", "Demo", "Specimen", "Blue Bird", "Green Valley", "North Star", "Sunshine", "Moonlight", "Starfish", "Fictional", "Test", "First Sample"] as const;
 const SECTOR = [
-  "Lojistik Ltd. Şti.", "Yapı A.Ş.", "Turizm (Örnek)", "Oto Sanayi (Örnek)", "Kargo Ltd.", "Rent A Car (Örnek)",
-  "Belediye Fen İşleri (Örnek)", "Ekipman A.Ş.", "Dağıtım Ltd. Şti.", "Market Zinciri (Örnek)",
+  "Logistics Ltd.", "Construction Inc.", "Tourism (Sample)", "Automotive (Sample)", "Cargo Ltd.", "Rent A Car (Sample)",
+  "Municipality Works (Sample)", "Equipment Inc.", "Distribution Ltd.", "Retail Chain (Sample)",
 ] as const;
 const SUPPLIER_TYPE = [
-  "Metal Sanayi (Örnek)", "Plastik A.Ş. (Örnek)", "Alüminyum Ltd. (Örnek)", "Boya ve Kaplama (Örnek)",
-  "Elektrik A.Ş. (Örnek)", "Ambalaj Sanayi (Örnek)", "Kablo Ltd. (Örnek)", "Kimya A.Ş. (Örnek)",
-  "Cam Sanayi (Örnek)", "Makine Ltd. (Örnek)",
+  "Metal Works (Sample)", "Plastics Inc. (Sample)", "Aluminum Ltd. (Sample)", "Paint & Coating (Sample)",
+  "Electrical Inc. (Sample)", "Packaging Works (Sample)", "Cable Ltd. (Sample)", "Chemicals Inc. (Sample)",
+  "Glass Works (Sample)", "Machinery Ltd. (Sample)",
 ] as const;
-const FIRST = ["Ayşe", "Mehmet", "Zeynep", "Ali", "Fatma", "Emre", "Elif", "Hasan", "Merve", "Deniz", "Can", "Gül"] as const;
-const LAST = ["Örnek", "Deneme", "Numune", "Kurgu", "Test", "Denemeoğlu"] as const;
-const CLASS1 = ["BAYİ", "PERAKENDE", "TOPTAN", "KURUMSAL"] as const;
-const TAX_OFFICE = ["Örnek V.D.", "Numune V.D.", "Deneme V.D.", "Merkez V.D. (Örnek)"] as const;
-const SOURCE = ["Fuar (örnek)", "Web sitesi formu (örnek)", "Bayi başvurusu (örnek)", "İhale (örnek)", "Tavsiye (örnek)"] as const;
+const FIRST = ["Alex", "Jordan", "Taylor", "Casey", "Riley", "Morgan", "Avery", "Quinn", "Skyler", "Robin", "Dana", "Jamie"] as const;
+const LAST = ["Sample", "Demo", "Specimen", "Fictional", "Test", "Demoson"] as const;
+const CLASS1 = ["DEALER", "RETAIL", "WHOLESALE", "CORPORATE"] as const;
+const TAX_OFFICE = ["Sample Tax Office", "Specimen Tax Office", "Demo Tax Office", "Central Tax Office (Sample)"] as const;
+const SOURCE = ["Trade fair (sample)", "Website form (sample)", "Dealer application (sample)", "Tender (sample)", "Referral (sample)"] as const;
 const JOB_STATUS_POOL = ["TEKLIF", "TEKLIF", "SIPARIS", "SIPARIS", "URETIMDE", "URETIMDE", "TESLIM_EDILDI", "TESLIM_EDILDI", "IPTAL"] as const;
-const fakeTaxNo = (i: number) => ("0000000000" + String(i + 1)).slice(-10); // bariz sahte: 00000000xx
+const fakeTaxNo = (i: number) => ("0000000000" + String(i + 1)).slice(-10); // obviously fake: 00000000xx
 const phone = () => `0555 000 ${int(10, 99)} ${int(10, 99)}`;
 
-// --- Ürün kataloğu (demo sınıflandırması ile birebir uyumlu) ----------------------------------------
+// --- Product catalog (matches the demo classification 1:1) ----------------------------------------
 
 export const CATALOG: { name: string; category: string; price: number }[] = [
-  // Tavan Sistemi
-  { name: "Tavan Sistemi Fiat Doblo", category: "Tavan Sistemi", price: 9800 },
-  { name: "Tavan Sistemi Fiat Doblo (İthal)", category: "Tavan Sistemi", price: 12400 },
-  { name: "Tavan Sistemi Ford Transit", category: "Tavan Sistemi", price: 11500 },
-  { name: "Tavan Sistemi Ford Transit Yerli", category: "Tavan Sistemi", price: 10250 },
-  { name: "Tavan Sistemi Renault Kangoo", category: "Tavan Sistemi", price: 9400 },
-  { name: "Tavan Sistemi Volkswagen Caddy", category: "Tavan Sistemi", price: 10900 },
-  { name: "Tavan Sistemi Peugeot Partner", category: "Tavan Sistemi", price: 10150 },
-  { name: "Tavan Sistemi Citroën Berlingo", category: "Tavan Sistemi", price: 10300 },
-  { name: "Tavan Sistemi Opel Combo", category: "Tavan Sistemi", price: 10650 },
-  { name: "Tavan Sistemi Mercedes Sprinter", category: "Tavan Sistemi", price: 13800 },
-  { name: "Tavan Sistemi Toyota Hilux", category: "Tavan Sistemi", price: 12750 },
-  { name: "Tavan Sistemi Hyundai H100", category: "Tavan Sistemi", price: 9900 },
-  // Taşıyıcı
-  { name: "Bisiklet Taşıyıcı 3'lü", category: "Taşıyıcı", price: 4650 },
-  { name: "Bisiklet Taşıyıcı 2'li", category: "Taşıyıcı", price: 3850 },
-  { name: "Kayak Taşıyıcı", category: "Taşıyıcı", price: 3200 },
-  { name: "Kano Taşıyıcı", category: "Taşıyıcı", price: 5400 },
-  { name: "Yük Kutusu 420L", category: "Taşıyıcı", price: 15900 },
-  { name: "Yük Kutusu 350L", category: "Taşıyıcı", price: 13400 },
-  { name: "Platform 150x120", category: "Taşıyıcı", price: 7200 },
-  { name: "Motosiklet Taşıyıcı", category: "Taşıyıcı", price: 6100 },
-  { name: "Özel Üretim Taşıyıcı", category: "Taşıyıcı", price: 8800 },
-  // Yedek Parça
-  { name: "Kilit Seti", category: "Yedek Parça", price: 850 },
-  { name: "Bağlantı Kiti", category: "Yedek Parça", price: 1200 },
-  { name: "Ayak Seti", category: "Yedek Parça", price: 1650 },
-  { name: "Kayış Seti", category: "Yedek Parça", price: 950 },
-  { name: "LED Aydınlatma Seti", category: "Yedek Parça", price: 2100 },
-  { name: "Kablo Seti", category: "Yedek Parça", price: 640 },
-  { name: "Muhtelif Malzeme", category: "Yedek Parça", price: 380 },
-  // Bağlantı Aparatı
-  { name: "Bağlantı Aparatı", category: "Bağlantı Aparatı", price: 1450 },
-  { name: "Yükseltme Aparatı 50mm", category: "Bağlantı Aparatı", price: 980 },
-  // Kapak & Ek Donanım
-  { name: "Yük Kutusu Kapağı", category: "Kapak & Ek Donanım", price: 2300 },
-  { name: "Rüzgarlık", category: "Kapak & Ek Donanım", price: 1750 },
-  { name: "Torba Tutucu", category: "Kapak & Ek Donanım", price: 560 },
-  // Hizmet & Montaj
-  { name: "Montaj Hizmeti", category: "Hizmet", price: 1500 },
-  { name: "Kargo", category: "Hizmet", price: 450 },
-  { name: "Tamir & Bakım", category: "Hizmet", price: 2600 },
-  { name: "Danışmanlık Hizmeti", category: "Hizmet", price: 3000 },
-  // Diğer
-  { name: "Diğer Ürün", category: "Diğer", price: 700 },
+  // Roof Rack System
+  { name: "Roof Rack System Fiat Doblo", category: "Roof Rack System", price: 9800 },
+  { name: "Roof Rack System Fiat Doblo (Imported)", category: "Roof Rack System", price: 12400 },
+  { name: "Roof Rack System Ford Transit", category: "Roof Rack System", price: 11500 },
+  { name: "Roof Rack System Ford Transit (Domestic)", category: "Roof Rack System", price: 10250 },
+  { name: "Roof Rack System Renault Kangoo", category: "Roof Rack System", price: 9400 },
+  { name: "Roof Rack System Volkswagen Caddy", category: "Roof Rack System", price: 10900 },
+  { name: "Roof Rack System Peugeot Partner", category: "Roof Rack System", price: 10150 },
+  { name: "Roof Rack System Citroën Berlingo", category: "Roof Rack System", price: 10300 },
+  { name: "Roof Rack System Opel Combo", category: "Roof Rack System", price: 10650 },
+  { name: "Roof Rack System Mercedes Sprinter", category: "Roof Rack System", price: 13800 },
+  { name: "Roof Rack System Toyota Hilux", category: "Roof Rack System", price: 12750 },
+  { name: "Roof Rack System Hyundai H100", category: "Roof Rack System", price: 9900 },
+  // Carrier
+  { name: "Bike Carrier 3-Bike", category: "Carrier", price: 4650 },
+  { name: "Bike Carrier 2-Bike", category: "Carrier", price: 3850 },
+  { name: "Ski Carrier", category: "Carrier", price: 3200 },
+  { name: "Kayak Carrier", category: "Carrier", price: 5400 },
+  { name: "Cargo Box 420L", category: "Carrier", price: 15900 },
+  { name: "Cargo Box 350L", category: "Carrier", price: 13400 },
+  { name: "Platform 150x120", category: "Carrier", price: 7200 },
+  { name: "Motorcycle Carrier", category: "Carrier", price: 6100 },
+  { name: "Custom Build Carrier", category: "Carrier", price: 8800 },
+  // Spare Part
+  { name: "Lock Set", category: "Spare Part", price: 850 },
+  { name: "Fitting Kit", category: "Spare Part", price: 1200 },
+  { name: "Foot Set", category: "Spare Part", price: 1650 },
+  { name: "Strap Set", category: "Spare Part", price: 950 },
+  { name: "LED Lighting Set", category: "Spare Part", price: 2100 },
+  { name: "Cable Set", category: "Spare Part", price: 640 },
+  { name: "Misc Materials", category: "Spare Part", price: 380 },
+  // Hitch Accessory
+  { name: "Hitch Accessory", category: "Hitch Accessory", price: 1450 },
+  { name: "Riser 50mm", category: "Hitch Accessory", price: 980 },
+  // Cover & Accessories
+  { name: "Cargo Box Cover", category: "Cover & Accessories", price: 2300 },
+  { name: "Wind Deflector", category: "Cover & Accessories", price: 1750 },
+  { name: "Bag Holder", category: "Cover & Accessories", price: 560 },
+  // Service & Installation
+  { name: "Installation Service", category: "Service & Installation", price: 1500 },
+  { name: "Shipping", category: "Service & Installation", price: 450 },
+  { name: "Repair & Maintenance", category: "Service & Installation", price: 2600 },
+  { name: "Consulting Service", category: "Service & Installation", price: 3000 },
+  // Other
+  { name: "Other Product", category: "Other", price: 700 },
 ];
 
 const SUPPLY_ITEMS = [
-  "Çelik Profil (Örnek)", "Alüminyum Profil", "Toz Boya (Kova)", "Kablo Metresi", "Ayak Grubu",
-  "Kilit Mekanizması", "Paketleme Malzemesi", "Plastik Kapak", "Vida ve Somun Seti", "Lastik Takoz",
+  "Steel Profile (Sample)", "Aluminum Profile", "Powder Paint (Bucket)", "Cable Reel", "Foot Pack",
+  "Lock Mechanism", "Packaging Material", "Plastic Cap", "Screw & Nut Set", "Rubber Chock",
 ] as const;
 
-// --- Örnek bot raporları (Markdown + tablo) ----------------------------------------------------
+// --- Sample bot reports (Markdown + tables) ------------------------------------------------------
 
 const REPORT_TEMPLATES: Record<string, { title: string; tags: string[]; body: string }[]> = {
   "crm-botu": [
     {
-      title: "Aylık satış özeti (demo)",
-      tags: ["satış", "özet"],
-      body: `## Aile bazında satış
+      title: "Monthly sales summary (demo)",
+      tags: ["sales", "summary"],
+      body: `## Sales by family
 
-Bu rapor örnek verilerle üretilmiştir; gerçek analizler **Analizler** sekmesindedir.
+This report is generated from sample data; real analyses live in the **Analytics** tab.
 
-| Ürün ailesi | Adet | Ciro (₺) |
+| Product family | Qty | Revenue (₺) |
 |---|---:|---:|
-| Tavan Sistemi | 142 | 1.548.000 |
-| Taşıyıcı | 96 | 712.400 |
-| Yedek Parça | 210 | 264.500 |
-| Hizmet & Montaj | 88 | 141.200 |
-| Kapak & Ek Donanım | 34 | 61.900 |
+| Roof Rack System | 142 | 1,548,000 |
+| Carrier | 96 | 712,400 |
+| Spare Part | 210 | 264,500 |
+| Service & Installation | 88 | 141,200 |
+| Cover & Accessories | 34 | 61,900 |
 
-**Not:** Tavan sistemi satışları bu ay %12 arttı. En çok satan model Fiat Doblo oldu.`,
+**Note:** Roof rack sales grew 12% this month. The best-selling model was the Fiat Doblo.`,
     },
     {
-      title: "Bu ayın öne çıkan ürünleri (demo)",
-      tags: ["satış", "ürün"],
-      body: `## En çok satan ürünler
+      title: "Top products this month (demo)",
+      tags: ["sales", "product"],
+      body: `## Best-selling products
 
-| Ürün | Adet | Ciro (₺) |
+| Product | Qty | Revenue (₺) |
 |---|---:|---:|
-| Tavan Sistemi Fiat Doblo | 28 | 274.400 |
-| Yük Kutusu 420L | 19 | 302.100 |
-| Bisiklet Taşıyıcı 3'lü | 17 | 79.050 |
-| Montaj Hizmeti | 41 | 61.500 |
+| Roof Rack System Fiat Doblo | 28 | 274,400 |
+| Cargo Box 420L | 19 | 302,100 |
+| Bike Carrier 3-Bike | 17 | 79,050 |
+| Installation Service | 41 | 61,500 |
 
-Örnek veri — demo raporu.`,
+Sample data — demo report.`,
     },
     {
-      title: "Bayi satış sıralaması (demo)",
-      tags: ["satış", "bayi"],
-      body: `## Bayi sıralaması
+      title: "Dealer sales ranking (demo)",
+      tags: ["sales", "dealer"],
+      body: `## Dealer ranking
 
-| Bayi | Şehir | Ciro (₺) | Fatura |
+| Dealer | City | Revenue (₺) | Invoices |
 |---|---|---:|---:|
-| Örnek Oto Ankara | Ankara | 412.300 | 38 |
-| Örnek Oto Bursa | Bursa | 286.700 | 24 |
-| Numune Ekipman Konya | Konya | 198.400 | 17 |
+| Sample Auto Ankara | Ankara | 412,300 | 38 |
+| Sample Auto Bursa | Bursa | 286,700 | 24 |
+| Specimen Equipment Konya | Konya | 198,400 | 17 |
 
-Detaylar **Bayiler** sayfasında.`,
+Details on the **Dealers** page.`,
     },
   ],
   "pazar-arastirma": [
     {
-      title: "Tavan sistemi pazar önizlemesi (demo)",
-      tags: ["pazar"],
-      body: `## Pazar görünümü
+      title: "Roof rack market preview (demo)",
+      tags: ["market"],
+      body: `## Market outlook
 
-| Segment | Pay (%) | Not |
+| Segment | Share (%) | Note |
 |---|---:|---|
-| Ticari filo | 42 | En hızlı büyüyen segment |
-| Bireysel | 31 | Mevsimsel artış ilkbaharda |
-| Kurumsal ihale | 18 | Kamu tedarikleri |
-| Diğer | 9 | — |
+| Commercial fleet | 42 | Fastest-growing segment |
+| Individual | 31 | Seasonal uptick in spring |
+| Corporate tender | 18 | Public procurement |
+| Other | 9 | — |
 
-Kurgusal araştırma notudur; gerçek veri içermez.`,
+Fictional research note; contains no real data.`,
     },
     {
-      title: "Rakip fiyat karşılaştırması (kurgu)",
-      tags: ["pazar", "fiyat"],
-      body: `## Fiyat karşılaştırması
+      title: "Competitor price comparison (fictional)",
+      tags: ["market", "price"],
+      body: `## Price comparison
 
-| Ürün | Biz (₺) | Rakip A (₺) | Rakip B (₺) |
+| Product | Us (₺) | Competitor A (₺) | Competitor B (₺) |
 |---|---:|---:|---:|
-| Tavan Sistemi Fiat Doblo | 9.800 | 10.400 | 9.600 |
-| Bisiklet Taşıyıcı 3'lü | 4.650 | 4.900 | 4.500 |
-| Yük Kutusu 420L | 15.900 | 16.800 | 15.400 |
+| Roof Rack System Fiat Doblo | 9,800 | 10,400 | 9,600 |
+| Bike Carrier 3-Bike | 4,650 | 4,900 | 4,500 |
+| Cargo Box 420L | 15,900 | 16,800 | 15,400 |
 
-Tüm rakip fiyatları kurgusaldır.`,
+All competitor prices are fictional.`,
     },
     {
-      title: "İhracat potansiyeli notu (kurgu)",
-      tags: ["pazar", "ihracat"],
-      body: `## İhracat notu
+      title: "Export potential note (fictional)",
+      tags: ["market", "export"],
+      body: `## Export note
 
-Komşu pazarlarda tavan sistemi talebinin büyüdüğü gözlemleniyor (kurgu senaryo).
+Demand for roof rack systems is observed to be growing in neighboring markets (fictional scenario).
 
-| Pazar | Talep artışı (%) | Gözetim |
+| Market | Demand growth (%) | Risk |
 |---|---:|---|
-| Pazar A | 18 | Düşük |
-| Pazar B | 11 | Orta |
-| Pazar C | 7 | Yüksek |
+| Market A | 18 | Low |
+| Market B | 11 | Medium |
+| Market C | 7 | High |
 
-Demo içeriğidir; gerçek pazar araştırması değildir.`,
+Demo content; not real market research.`,
     },
   ],
   "seo-analiz": [
     {
-      title: "Site denetimi özeti (demo)",
+      title: "Site audit summary (demo)",
       tags: ["seo"],
-      body: `## Denetim skorları
+      body: `## Audit scores
 
-| Kriter | Ağırlık | Puan |
+| Criterion | Weight | Score |
 |---|---:|---:|
-| Teknik SEO | 30 | 26 |
-| İçerik | 25 | 19 |
-| Hız | 20 | 14 |
-| Mobil uyum | 15 | 13 |
-| Bağlantılar | 10 | 7 |
+| Technical SEO | 30 | 26 |
+| Content | 25 | 19 |
+| Speed | 20 | 14 |
+| Mobile UX | 15 | 13 |
+| Backlinks | 10 | 7 |
 
-Toplam skor 79/100 — örnek denetim.`,
+Total score 79/100 — sample audit.`,
     },
     {
-      title: "Arama trendleri (örnek)",
+      title: "Search trends (sample)",
       tags: ["seo", "trend"],
-      body: `## Öne çıkan arama terimleri
+      body: `## Highlighted search terms
 
-| Terim | Görüntüleme | Tıklama |
+| Term | Impressions | Clicks |
 |---|---:|---:|
-| tavan sistemi | 4.820 | 612 |
-| bisiklet taşıyıcı | 3.140 | 401 |
-| yük kutusu | 2.960 | 388 |
-| montaj hizmeti | 1.120 | 204 |
+| roof rack system | 4,820 | 612 |
+| bike carrier | 3,140 | 401 |
+| cargo box | 2,960 | 388 |
+| installation service | 1,120 | 204 |
 
-Örnek veridir.`,
+Sample data.`,
     },
   ],
   "ihale-takip": [
     {
-      title: "Açık ihale taraması (demo)",
-      tags: ["ihale"],
-      body: `## Uygunluk öncelikli ihaleler
+      title: "Open tender scan (demo)",
+      tags: ["tender"],
+      body: `## Eligibility-first tenders
 
-| İhale | Kurum | Son teklif | Uygunluk |
+| Tender | Institution | Bid deadline | Fit |
 |---|---|---|---|
-| TH-2026-014 | Örnek Belediyesi | 12.12.2026 | Yüksek |
-| TH-2026-021 | Numune Fen İşleri | 18.12.2026 | Orta |
-| TH-2026-032 | Deneme Holding | 26.12.2026 | Düşük |
+| TH-2026-014 | Sample Municipality | 12/12/2026 | High |
+| TH-2026-021 | Specimen Works Dept. | 12/18/2026 | Medium |
+| TH-2026-032 | Demo Holdings | 12/26/2026 | Low |
 
-Tüm ihale kayıtları kurgusaldır.`,
+All tender records are fictional.`,
     },
     {
-      title: "Sonuçlanan ihaleler (örnek)",
-      tags: ["ihale", "sonuç"],
-      body: `## Geçmiş taramalar
+      title: "Concluded tenders (sample)",
+      tags: ["tender", "result"],
+      body: `## Past scans
 
-| Dönem | Taranan | Uygun | Teklif verilen |
+| Period | Scanned | Eligible | Bid on |
 |---|---:|---:|---:|
-| Kasım 2026 | 148 | 12 | 3 |
-| Ekim 2026 | 131 | 9 | 2 |
-| Eylül 2026 | 122 | 11 | 4 |
+| Nov 2026 | 148 | 12 | 3 |
+| Oct 2026 | 131 | 9 | 2 |
+| Sep 2026 | 122 | 11 | 4 |
 
-Örnek veri.`,
+Sample data.`,
     },
   ],
   "tesvik-takip": [
     {
-      title: "Destek ve hibe takvimi (demo)",
-      tags: ["teşvik"],
-      body: `## Yaklaşan destek programları
+      title: "Support and grant calendar (demo)",
+      tags: ["incentives"],
+      body: `## Upcoming support programs
 
-| Program | Başvuru sonu | Tahmini destek |
+| Program | Application deadline | Est. support |
 |---|---|---:|
-| Örnek Kalkınma Desteği | 15.12.2026 | 500.000 ₺ |
-| Numune Ar-Ge Hibesi | 31.12.2026 | 250.000 ₺ |
-| Deneme İhracat Desteği | 20.01.2027 | 120.000 ₺ |
+| Sample Development Grant | 12/15/2026 | ₺500,000 |
+| Specimen R&D Grant | 12/31/2026 | ₺250,000 |
+| Demo Export Support | 01/20/2027 | ₺120,000 |
 
-Program adları ve tutarlar kurgusaldır.`,
+Program names and amounts are fictional.`,
     },
     {
-      title: "Örnek destek programları (kurgu)",
-      tags: ["teşvik", "rapor"],
-      body: `## Destek uyum tablosu
+      title: "Sample support programs (fictional)",
+      tags: ["incentives", "report"],
+      body: `## Support eligibility matrix
 
-| Program | Uyum (%) | Gerekli belge |
+| Program | Fit (%) | Required document |
 |---|---:|---|
-| Program A | 82 | Faaliyet raporu |
-| Program B | 64 | Bütçe tablosu |
-| Program C | 41 | Sertifika |
+| Program A | 82 | Activity report |
+| Program B | 64 | Budget table |
+| Program C | 41 | Certificate |
 
-Demo içeriğidir.`,
+Demo content.`,
     },
   ],
 };
 
-// --- Ana işlev ----------------------------------------------------------------------------------
+// --- Main function ---------------------------------------------------------------------------------
 
 const TRUNCATE_TABLES = [
   '"Session"', '"LoginAttempt"', '"ChatAttachment"', '"ChatMessage"', '"ChatConversation"',
@@ -317,7 +317,7 @@ const TRUNCATE_TABLES = [
 export const DEMO_USER_ID = "us000001";
 
 export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
-  // 1) Tüm uygulama tablolarını temizle (migration tablosu hariç).
+  // 1) Clear all application tables (except the migrations table).
   await db.$executeRawUnsafe(`TRUNCATE TABLE ${TRUNCATE_TABLES} RESTART IDENTITY CASCADE`);
 
   const counts: DemoCounts = {
@@ -325,12 +325,12 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
     purchases: 0, purchaseItems: 0, dealers: 0, reports: 0, conversations: 0, chatMessages: 0, erpImports: 0,
   };
 
-  // 2) Kullanıcılar (demo hesabı + kurgusal ekip; ekip parolları rastgele ve hiçbir yerde yazılmaz)
+  // 2) Users (demo account + fictional team; team passwords are random and never written anywhere)
   const userRows: Prisma.UserCreateManyInput[] = [
     {
       id: DEMO_USER_ID,
       email: "demo@example.com",
-      name: "Demo Kullanıcı",
+      name: "Demo User",
       role: "ADMIN",
       passwordHash: await bcrypt.hash("demo1234", 12),
       lastLoginAt: daysAgo(0.02),
@@ -338,17 +338,17 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
       createdAt: daysAgo(400),
     },
     {
-      id: "us000002", email: "elif.ornek@example.com", name: "Elif Örnek", role: "MANAGER",
+      id: "us000002", email: "taylor.sample@example.com", name: "Taylor Sample", role: "MANAGER",
       passwordHash: await bcrypt.hash(randomBytes(24).toString("base64url") + "7", 12),
       lastLoginAt: daysAgo(int(1, 20)), lastSeenAt: daysAgo(int(0, 4)), createdAt: daysAgo(int(100, 380)),
     },
     {
-      id: "us000003", email: "burak.deneme@example.com", name: "Burak Deneme", role: "MANAGER",
+      id: "us000003", email: "morgan.demo@example.com", name: "Morgan Demo", role: "MANAGER",
       passwordHash: await bcrypt.hash(randomBytes(24).toString("base64url") + "7", 12),
       lastLoginAt: daysAgo(int(1, 20)), lastSeenAt: daysAgo(int(0, 6)), createdAt: daysAgo(int(100, 380)),
     },
     {
-      id: "us000004", email: "zeynep.numune@example.com", name: "Zeynep Numune", role: "ADMIN",
+      id: "us000004", email: "quinn.specimen@example.com", name: "Quinn Specimen", role: "ADMIN",
       passwordHash: await bcrypt.hash(randomBytes(24).toString("base64url") + "7", 12),
       lastLoginAt: daysAgo(int(1, 20)), lastSeenAt: daysAgo(int(0, 3)), createdAt: daysAgo(int(100, 380)),
     },
@@ -364,7 +364,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   await db.user.createMany({ data: userRows });
   counts.users = userRows.length;
 
-  // 3) Botlar
+  // 3) Bots
   const botRows: Prisma.BotCreateManyInput[] = DEFAULT_BOTS.map((b, i) => ({
     ...b, id: `bt${pad(String(i + 1), 6)}`, createdAt: daysAgo(400 - i),
   }));
@@ -372,7 +372,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   counts.bots = botRows.length;
   const botIdBySlug = new Map(botRows.map((b) => [b.slug, b.id as string]));
 
-  // 4) Müşteriler (~60) — hepsi bariz örnek veri; ERP cari alanları sahte değerlerle dolu
+  // 4) Customers (~60) — all obviously sample data; ERP ledger fields are filled with fake values
   const usedNames = new Set<string>();
   const customerRows: Prisma.CustomerCreateManyInput[] = [];
   const customerRefs: { id: string; idx: number; name: string; city: string; class1: string; contact: string; phone: string; email: string }[] = [];
@@ -397,28 +397,28 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
       emails: [email],
       city: province.name,
       source: pick(SOURCE),
-      notes: chance(0.5) ? "Örnek kayıt: filo talepleri için dönemsel alım yapar (demo verisi)." : null,
+      notes: chance(0.5) ? "Sample record: makes seasonal purchases for fleet needs (demo data)." : null,
       isSample: true,
-      importBatch: "demo-veri",
+      importBatch: "demo-data",
       createdById: DEMO_USER_ID,
       updatedById: DEMO_USER_ID,
       createdAt: registered,
-      erpKey: `kod:DMR-C${pad(String(i + 1), 3)}`,
+      erpKey: `code:DMR-C${pad(String(i + 1), 3)}`,
       erpCode: `DMR-C${pad(String(i + 1), 3)}`,
       erpSource: "ERP",
-      erpName: name.toLocaleUpperCase("tr-TR"),
+      erpName: name.toLocaleUpperCase("en-US"),
       erpPhone: tel,
       erpPhone2: chance(0.3) ? phone() : null,
       erpEmail: email,
       erpClass1: cls,
-      erpClass2: chance(0.5) ? pick(["VIP", "STANDART", "PROJE"]) : null,
+      erpClass2: chance(0.5) ? pick(["VIP", "STANDARD", "PROJECT"]) : null,
       erpCurrency: "TL",
       erpDebit: chance(0.6) ? int(2, 240) * 500 : 0,
       erpCredit: chance(0.4) ? int(1, 40) * 500 : 0,
       erpCheque: chance(0.2) ? int(1, 10) * 1000 : null,
       erpFixedDiscount: pick([0, 3, 5, 7.5]),
       erpLastCollection: daysAgo(int(5, 200)),
-      erpAddress: `Örnek Mah. No:${int(1, 60)} ${province.name}`,
+      erpAddress: `Sample St. No:${int(1, 60)}, ${province.name}`,
       erpTaxOffice: pick(TAX_OFFICE),
       erpTaxNo: fakeTaxNo(i),
       erpTurnover: int(80, 4200) * 1000,
@@ -427,15 +427,15 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
       erpOverdueDays: overdue ? int(5, 120) : 0,
       erpOverdueBalance: overdue ? int(5, 90) * 1000 : 0,
       erpContact: contact,
-      erpPriceList: pick(["Liste 2026-1", "Liste 2026-2", null]),
+      erpPriceList: pick(["List 2026-1", "List 2026-2", null]),
       erpSyncedAt: daysAgo(int(0, 3)),
-      erpMissingSince: i === 41 ? daysAgo(6) : null, // bir kayıt "ERP'de yok" örneği
+      erpMissingSince: i === 41 ? daysAgo(6) : null, // one record as a "missing in ERP" example
     });
   }
   await db.customer.createMany({ data: customerRows });
   counts.customers = customerRows.length;
 
-  // 5) Tedarikçiler (~25)
+  // 5) Suppliers (~25)
   const supplierRows: Prisma.SupplierCreateManyInput[] = [];
   const supplierRefs: { id: string; idx: number; name: string }[] = [];
   for (let i = 0; i < 25; i++) {
@@ -449,22 +449,22 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
     supplierRows.push({
       id,
       name,
-      notes: chance(0.4) ? "Örnek tedarikçi: ödeme şartları 30 gün vadeli (demo verisi)." : null,
+      notes: chance(0.4) ? "Sample supplier: payment terms are net 30 (demo data)." : null,
       updatedById: chance(0.5) ? DEMO_USER_ID : null,
       createdAt: registered,
-      erpKey: `kod:DMR-T${pad(String(i + 1), 3)}`,
-      erpCode: `DMR-T${pad(String(i + 1), 3)}`,
+      erpKey: `code:DMR-S${pad(String(i + 1), 3)}`,
+      erpCode: `DMR-S${pad(String(i + 1), 3)}`,
       erpSource: "ERP",
-      erpName: name.toLocaleUpperCase("tr-TR"),
+      erpName: name.toLocaleUpperCase("en-US"),
       erpPhone: phone(),
-      erpEmail: `tedarik${i + 1}@example.com`,
-      erpClass1: pick(["ANA TEDARİKÇİ", "YERLİ", "İTHALATÇI"]),
+      erpEmail: `supplier${i + 1}@example.com`,
+      erpClass1: pick(["MAIN SUPPLIER", "DOMESTIC", "IMPORTER"]),
       erpCurrency: "TL",
       erpDebit: chance(0.5) ? int(2, 120) * 500 : 0,
       erpCredit: chance(0.3) ? int(1, 20) * 500 : 0,
       erpFixedDiscount: pick([0, 2, 4]),
       erpLastCollection: daysAgo(int(3, 150)),
-      erpAddress: `Sanayi Sit. Blok ${int(1, 20)} ${province.name}`,
+      erpAddress: `Industrial Estate, Block ${int(1, 20)}, ${province.name}`,
       erpTaxOffice: pick(TAX_OFFICE),
       erpTaxNo: fakeTaxNo(i + 100),
       erpTurnover: int(120, 3600) * 1000,
@@ -479,7 +479,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   await db.supplier.createMany({ data: supplierRows });
   counts.suppliers = supplierRows.length;
 
-  // 6) İşler (~120) — tüm durumlar temsil edilir
+  // 6) Jobs (~120) — all statuses represented
   const jobRows: Prisma.JobCreateManyInput[] = [];
   for (let i = 0; i < 120; i++) {
     const c = pick(customerRefs);
@@ -492,7 +492,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
       quantity: qty,
       amount: Math.round(p.price * qty * (0.9 + rnd() * 0.25)),
       status: pick(JOB_STATUS_POOL),
-      note: chance(0.4) ? "Örnek iş kaydı (demo verisi)." : null,
+      note: chance(0.4) ? "Sample job record (demo data)." : null,
       createdById: DEMO_USER_ID,
       updatedById: DEMO_USER_ID,
     });
@@ -500,7 +500,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   await db.job.createMany({ data: jobRows });
   counts.jobs = jobRows.length;
 
-  // 7) Satışlar (~400 belge + kalemler) — son 18 ay, ağırlıkla TL, birkaç USD/EUR
+  // 7) Sales (~400 documents + lines) — last 18 months, mostly TL, a few USD/EUR
   const saleRows: Prisma.SaleCreateManyInput[] = [];
   const saleItemRows: Prisma.SaleItemCreateManyInput[] = [];
   for (let i = 0; i < 400; i++) {
@@ -522,15 +522,15 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
     const vat = Math.round(net * 0.2 * 100) / 100;
     saleRows.push({
       id: saleId,
-      erpKey: `satis:SPR-${pad(String(i + 1), 5)}|${date.toISOString().slice(0, 10)}`,
+      erpKey: `sale:SPR-${pad(String(i + 1), 5)}|${date.toISOString().slice(0, 10)}`,
       customerId: c.id,
-      customerMatch: "kod",
+      customerMatch: "code",
       customerName: c.name,
       taxNo: fakeTaxNo(c.idx - 1),
       customerCode: `DMR-C${pad(String(c.idx), 3)}`,
       customerEmail: c.email,
       customerPhone: c.phone,
-      address: `Örnek Mah. No:${int(1, 60)} ${c.city}`,
+      address: `Sample St. No:${int(1, 60)}, ${c.city}`,
       city: c.city,
       class1: c.class1,
       date,
@@ -539,12 +539,12 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
       orderNo: `SPR-${pad(String(i + 1), 5)}`,
       orderDate: daysFrom(date, -int(3, 20)),
       documentNo: `SPR-${pad(String(i + 1), 5)}`,
-      status: "Faturalaşmış",
+      status: "Invoiced",
       source: "ERP",
-      cargo: pick(["Örnek Kargo", "Numune Kargo", null]),
+      cargo: pick(["Sample Cargo", "Specimen Cargo", null]),
       isReturn: chance(0.04),
       createdByErp: "Demo",
-      warehouse: pick(["Merkez", "Örnek Depo"]),
+      warehouse: pick(["Main", "Sample Warehouse"]),
       currency,
       exchangeRate: rate,
       costAmount: chance(0.3) ? Math.round(net * 0.55) : null,
@@ -565,9 +565,9 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
         productName: it.name,
         productCode: `P-${pad(String(catalogIdx + 1), 3)}`,
         category: it.category,
-        warehouse: "Merkez",
+        warehouse: "Main",
         quantity: it.qty,
-        unit: "Adet",
+        unit: "pcs",
         unitPrice: it.unit,
         grossAmount: it.unit * it.qty,
         discountRate: it.discount ? 5 : null,
@@ -584,7 +584,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   counts.sales = saleRows.length;
   counts.saleItems = saleItemRows.length;
 
-  // 8) Alışlar (~80 belge + kalemler)
+  // 8) Purchases (~80 documents + lines)
   const purchaseRows: Prisma.PurchaseCreateManyInput[] = [];
   const purchaseItemRows: Prisma.PurchaseItemCreateManyInput[] = [];
   for (let i = 0; i < 80; i++) {
@@ -604,19 +604,19 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
     const vat = Math.round(net * 0.2 * 100) / 100;
     purchaseRows.push({
       id: purchaseId,
-      erpKey: `alis:AL-${pad(String(i + 1), 5)}|${date.toISOString().slice(0, 10)}`,
+      erpKey: `purchase:PO-${pad(String(i + 1), 5)}|${date.toISOString().slice(0, 10)}`,
       supplierId: s.id,
-      supplierMatch: "kod",
+      supplierMatch: "code",
       supplierName: s.name,
       supplierTaxNo: fakeTaxNo(s.idx + 99),
-      supplierCode: `DMR-T${pad(String(s.idx), 3)}`,
+      supplierCode: `DMR-S${pad(String(s.idx), 3)}`,
       date,
       dueDate: daysFrom(date, pick([30, 45])),
-      documentNo: `AL-${pad(String(i + 1), 5)}`,
-      status: "Faturalaşmış",
+      documentNo: `PO-${pad(String(i + 1), 5)}`,
+      status: "Invoiced",
       isReturn: chance(0.05),
       createdByErp: "Demo",
-      warehouse: "Merkez",
+      warehouse: "Main",
       currency,
       exchangeRate: rate,
       grossAmount: gross,
@@ -633,11 +633,11 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
         purchaseId,
         line: k + 1,
         productName: it.name,
-        productCode: `H-${pad(String(i + 1), 4)}`,
-        category: "Hammadde",
-        warehouse: "Merkez",
+        productCode: `RM-${pad(String(i + 1), 4)}`,
+        category: "Raw Material",
+        warehouse: "Main",
         quantity: it.qty,
-        unit: "Adet",
+        unit: "pcs",
         unitPrice: it.unit,
         grossAmount: it.unit * it.qty,
         discount: it.discount,
@@ -653,36 +653,36 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   counts.purchases = purchaseRows.length;
   counts.purchaseItems = purchaseItemRows.length;
 
-  // 9) Bayiler (~30) — il merkez koordinatları, bazıları müşteriye bağlı
+  // 9) Dealers (~30) — province center coordinates, some linked to customers
   const dealerRows: Prisma.DealerCreateManyInput[] = [];
   for (let i = 0; i < 30; i++) {
     const province = PROVINCES[(i * 2 + 3) % PROVINCES.length];
     const linked = i % 2 === 0 ? customerRefs[(i * 2) % customerRefs.length] : null;
-    const name = `Örnek Oto ${province.name}`;
+    const name = `Sample Auto ${province.name}`;
     dealerRows.push({
       id: `by${pad(String(i + 1), 6)}`,
-      importKey: `bayi:demo-${i + 1}`,
+      importKey: `dealer:demo-${i + 1}`,
       name,
-      title: `${pick(ADJ)} Ekipman Ltd. Şti. (${province.name})`,
+      title: `${pick(ADJ)} Equipment Ltd. (${province.name})`,
       city: province.name,
-      district: pick(["Merkez", "Numune", "Örnek İlçe", "Deneme"]),
-      address: `Sanayi Cad. No:${int(1, 50)} ${province.name}`,
+      district: pick(["Central", "Specimen", "Sample District", "Demo"]),
+      address: `Industrial Ave. No:${int(1, 50)}, ${province.name}`,
       phone: phone(),
       contact: `${pick(FIRST)} ${pick(LAST)}`,
       lat: province.lat + (rnd() - 0.5) * 0.08,
       lng: province.lng + (rnd() - 0.5) * 0.08,
-      geoSource: "il-merkezi",
+      geoSource: "province-center",
       geoAccuracy: "city",
       customerId: linked?.id ?? null,
-      customerMatch: linked ? pick(["telefon", "ad"]) : null,
-      notes: chance(0.3) ? "Örnek bayi kaydı (demo verisi)." : null,
+      customerMatch: linked ? pick(["phone", "name"]) : null,
+      notes: chance(0.3) ? "Sample dealer record (demo data)." : null,
       active: chance(0.9),
     });
   }
   await db.dealer.createMany({ data: dealerRows });
   counts.dealers = dealerRows.length;
 
-  // 10) Bot raporları (~12 Markdown rapor)
+  // 10) Bot reports (~12 Markdown reports)
   const reportRows: Prisma.ReportCreateManyInput[] = [];
   let reportSeq = 0;
   for (const [slug, reports] of Object.entries(REPORT_TEMPLATES)) {
@@ -703,19 +703,19 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   await db.report.createMany({ data: reportRows });
   counts.reports = reportRows.length;
 
-  // 11) Demo kullanıcısı için birkaç sohbet (hazır demo yanıtlarıyla)
+  // 11) A few chats for the demo user (with the canned demo reply)
   const chatScripts: { messages: { role: "user" | "bot"; text: string; page: string | null }[] }[] = [
     {
       messages: [
-        { role: "user", text: "Merhaba! Bu panelde satış verilerini nereden görebilirim?", page: "/" },
+        { role: "user", text: "Hi! Where can I see the sales data in this dashboard?", page: "/" },
         { role: "bot", text: CHAT_DEMO_REPLY, page: null },
-        { role: "user", text: "Peki müşteri başına ciro analizini nasıl açarım?", page: "/" },
+        { role: "user", text: "And how do I open the per-customer revenue analysis?", page: "/" },
         { role: "bot", text: CHAT_DEMO_REPLY, page: null },
       ],
     },
     {
       messages: [
-        { role: "user", text: "Analizler sekmesinde dönem filtresini değiştirmek istiyorum.", page: "/analizler" },
+        { role: "user", text: "I want to change the period filter in the Analytics tab.", page: "/analytics" },
         { role: "bot", text: CHAT_DEMO_REPLY, page: null },
       ],
     },
@@ -728,7 +728,7 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
     conversationRows.push({
       id: convId,
       userId: DEMO_USER_ID,
-      userName: "Demo Kullanıcı",
+      userName: "Demo User",
       createdAt,
       updatedAt: new Date(createdAt.getTime() + script.messages.length * 120_000),
     });
@@ -748,12 +748,12 @@ export async function resetDemoData(db: PrismaClient): Promise<DemoCounts> {
   counts.conversations = conversationRows.length;
   counts.chatMessages = chatMessageRows.length;
 
-  // 12) Örnek ERP aktarım kayıtları ("Son ERP aktarımı" notları için)
+  // 12) Sample ERP import records (for the "Last ERP import" notes)
   const importBase: { kind: ErpKind; fileName: string; rows: number }[] = [
-    { kind: "MUSTERI", fileName: "ornek-musteriler.xlsx", rows: 60 },
-    { kind: "TEDARIKCI", fileName: "ornek-tedarikciler.xlsx", rows: 25 },
-    { kind: "ALIS", fileName: "ornek-alis.xlsx", rows: 80 },
-    { kind: "SATIS", fileName: "ornek-satis.xlsx", rows: 400 },
+    { kind: "MUSTERI", fileName: "sample-customers.xlsx", rows: 60 },
+    { kind: "TEDARIKCI", fileName: "sample-suppliers.xlsx", rows: 25 },
+    { kind: "ALIS", fileName: "sample-purchases.xlsx", rows: 80 },
+    { kind: "SATIS", fileName: "sample-sales.xlsx", rows: 400 },
   ];
   const importRows: Prisma.ErpImportCreateManyInput[] = importBase.map((r, i) => ({
     kind: r.kind,

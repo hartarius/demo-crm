@@ -9,10 +9,10 @@ import {
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** GET /api/chat[?after=ISO] — oturumdaki kullanıcının konuşması (son 100 mesaj veya "after" sonrası). */
+/** GET /api/chat[?after=ISO] — the session user's conversation (last 100 messages, or everything after "after"). */
 export async function GET(req: Request) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Giriş gerekli" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign-in required" }, { status: 401 });
   const conv = await prisma.chatConversation.findFirst({ where: { userId: user.id }, orderBy: { updatedAt: "desc" } });
   if (!conv) return NextResponse.json({ conversationId: null, messages: [] });
   const after = new URL(req.url).searchParams.get("after");
@@ -30,28 +30,28 @@ export async function GET(req: Request) {
 }
 
 const postSchema = z.object({
-  text: z.string().trim().min(1, "Mesaj boş olamaz").max(CHAT_MAX_TEXT, `Mesaj en fazla ${CHAT_MAX_TEXT} karakter olabilir`),
+  text: z.string().trim().min(1, "Message cannot be empty").max(CHAT_MAX_TEXT, `Message can be at most ${CHAT_MAX_TEXT} characters`),
   page: z.string().trim().max(300).optional(),
 });
 
-/** POST /api/chat — JSON {text,page}. Demo: mesaj kaydedilir ve hemen ardından hazır bot yanıtı yazılır. */
+/** POST /api/chat — JSON {text,page}. Demo: the message is saved and a canned bot reply is written right after it. */
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Giriş gerekli" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign-in required" }, { status: 401 });
   if (!(req.headers.get("content-type") || "").includes("application/json")) {
-    return NextResponse.json({ error: "JSON bekleniyor" }, { status: 415 });
+    return NextResponse.json({ error: "JSON expected" }, { status: 415 });
   }
 
   let json: unknown;
-  try { json = await req.json(); } catch { return NextResponse.json({ error: "Gövde geçerli JSON değil" }, { status: 400 }); }
+  try { json = await req.json(); } catch { return NextResponse.json({ error: "Body is not valid JSON" }, { status: 400 }); }
   const parsed = postSchema.safeParse(json);
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Geçersiz veri" }, { status: 400 });
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid data" }, { status: 400 });
   }
 
   if (await chatRateLimited(user.id)) {
     return NextResponse.json(
-      { error: `Çok sık mesaj gönderdiniz (10 dakikada en fazla ${CHAT_RATE_LIMIT}). Lütfen biraz bekleyin.` },
+      { error: `You are sending messages too often (at most ${CHAT_RATE_LIMIT} per 10 minutes). Please wait a moment.` },
       { status: 429 },
     );
   }
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       page: parsed.data.page || null,
     },
   });
-  // Demo yanıtı: kullanıcı mesajının hemen ardından bot mesajı olarak yazılır.
+  // Demo reply: written as a bot message right after the user's message.
   const reply = await prisma.chatMessage.create({
     data: { conversationId: conv.id, role: "bot", text: CHAT_DEMO_REPLY },
   });

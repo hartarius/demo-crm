@@ -10,7 +10,7 @@ export function Markdown({ children }: { children: string }) {
           a: ({ href, children, ...props }) => (
             <a href={href} {...props} target={href?.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{children}</a>
           ),
-          img: ({ alt }) => <span className="text-xs text-zinc-400">[görsel: {alt}]</span>,
+          img: ({ alt }) => <span className="text-xs text-zinc-400">[image: {alt}]</span>,
         }}
       >
         {children}

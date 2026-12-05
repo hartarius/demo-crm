@@ -10,7 +10,7 @@ import { SmartTick, tickMode, useWidth } from "@/components/analytics/Charts";
 const PALETTE = ["#4f46e5", "#2563eb", "#16a34a", "#9333ea", "#db2777", "#0891b2", "#ca8a04", "#64748b"];
 
 function defaultVisible(t: ChartTable): string[] {
-  // Ölçekleri çok farklı serileri baştan üst üste bindirme (örn. ms ile saniye)
+  // Do not stack series with wildly different scales from the start (e.g. ms vs seconds)
   const max = (k: string) => Math.max(0, ...t.data.map((d) => Math.abs(Number(d[k] ?? 0))));
   const first = max(t.series[0].key) || 1;
   const vis = t.series.filter((s) => {
@@ -29,7 +29,7 @@ function ChartCard({ table, index }: { table: ChartTable; index: number }) {
   const tm = tickMode(table.data.map((d) => String(d.label)), boxW - 60);
   const height = horizontal ? Math.min(560, 60 + table.data.length * 30) : 280 + (kind === "bar" ? Math.max(0, tm.height - 24) : 0);
   const toggle = (k: string) => setVisible((v) => (v.includes(k) ? (v.length > 1 ? v.filter((x) => x !== k) : v) : [...v, k]));
-  const fmt = (v: unknown, key: string) => `${new Intl.NumberFormat("tr-TR").format(Number(v))}${table.unit[key] ? " " + table.unit[key] : ""}`;
+  const fmt = (v: unknown, key: string) => `${new Intl.NumberFormat("en-US").format(Number(v))}${table.unit[key] ? " " + table.unit[key] : ""}`;
 
   return (
     <motion.div
@@ -41,11 +41,11 @@ function ChartCard({ table, index }: { table: ChartTable; index: number }) {
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">{table.title}</h3>
-          <p className="text-xs text-zinc-500">Rapordaki tablodan otomatik oluşturuldu · {table.data.length} satır</p>
+          <p className="text-xs text-zinc-500">Generated automatically from a table in the report · {table.data.length} rows</p>
         </div>
         <div className="flex rounded-xl border border-zinc-200 p-0.5 dark:border-zinc-700">
-          <button onClick={() => setKind("bar")} className={`rounded-lg p-1.5 ${kind === "bar" ? "bg-zinc-100 dark:bg-zinc-800" : ""}`} aria-label="Sütun grafik"><BarChart3 className="h-4 w-4" /></button>
-          <button onClick={() => setKind("line")} className={`rounded-lg p-1.5 ${kind === "line" ? "bg-zinc-100 dark:bg-zinc-800" : ""}`} aria-label="Çizgi grafik"><LineIcon className="h-4 w-4" /></button>
+          <button onClick={() => setKind("bar")} className={`rounded-lg p-1.5 ${kind === "bar" ? "bg-zinc-100 dark:bg-zinc-800" : ""}`} aria-label="Bar chart"><BarChart3 className="h-4 w-4" /></button>
+          <button onClick={() => setKind("line")} className={`rounded-lg p-1.5 ${kind === "line" ? "bg-zinc-100 dark:bg-zinc-800" : ""}`} aria-label="Line chart"><LineIcon className="h-4 w-4" /></button>
         </div>
       </div>
       <div className="mb-3 flex flex-wrap gap-1.5">
@@ -65,7 +65,7 @@ function ChartCard({ table, index }: { table: ChartTable; index: number }) {
           {kind === "bar" ? (
             <BarChart data={table.data} layout={horizontal ? "vertical" : "horizontal"} margin={{ top: 4, right: 12, left: horizontal ? 8 : -12, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#a1a1aa33" horizontal={!horizontal} vertical={horizontal} />
-              {/* Recharts eksenleri Fragment içinde tanımaz; doğrudan çocuk olmalı */}
+              {/* Recharts does not recognize axes inside a Fragment; they must be direct children */}
               <XAxis
                 type={horizontal ? "number" : "category"}
                 dataKey={horizontal ? undefined : "label"}
@@ -109,7 +109,7 @@ export function ReportCharts({ tables }: { tables: ChartTable[] }) {
   return (
     <section className="mb-8">
       <button onClick={() => setOpen((o) => !o)} className="mb-3 flex items-center gap-2 text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">
-        <BarChart3 className="h-4 w-4 text-brand-500" /> Grafikler ({tables.length}) {open ? "· gizle" : "· göster"}
+        <BarChart3 className="h-4 w-4 text-brand-500" /> Charts ({tables.length}) {open ? "· hide" : "· show"}
       </button>
       <AnimatePresence initial={false}>
         {open && (

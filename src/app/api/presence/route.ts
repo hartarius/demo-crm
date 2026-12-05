@@ -7,16 +7,16 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * GET /api/presence — admin: tüm kullanıcıların varlık durumu.
- * POST /api/presence — oturumdaki kullanıcı heartbeat / offline (yöneticiler dahil).
- * Body (JSON, isteğe bağlı): { offline?: boolean }
- * sendBeacon için text/plain JSON da kabul edilir.
+ * GET /api/presence — admin: presence for all users.
+ * POST /api/presence — the session user's heartbeat / offline (managers included).
+ * Body (JSON, optional): { offline?: boolean }
+ * text/plain JSON is also accepted for sendBeacon.
  */
 
 export async function GET() {
   const admin = await getCurrentUser();
-  if (!admin) return NextResponse.json({ error: "Giriş gerekli" }, { status: 401 });
-  if (admin.role !== "ADMIN") return NextResponse.json({ error: "Yetkisiz" }, { status: 403 });
+  if (!admin) return NextResponse.json({ error: "Sign-in required" }, { status: 401 });
+  if (admin.role !== "ADMIN") return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
 
   const rows = await prisma.user.findMany({
     select: { id: true, lastSeenAt: true, active: true },
@@ -56,20 +56,20 @@ async function readOfflineFlag(req: Request): Promise<boolean> {
       return !!j.offline;
     }
   } catch {
-    /* boş gövde = heartbeat */
+    /* empty body = heartbeat */
   }
   return false;
 }
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "Giriş gerekli" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Sign-in required" }, { status: 401 });
 
   const offline = await readOfflineFlag(req);
   const now = new Date();
 
   if (offline) {
-    // Hemen çevrim dışı: eşiğin hemen altına çek; son görülme ≈ 1,5 dk önce görünür.
+    // Immediately offline: pull just below the threshold; last seen appears ≈ 1.5 min ago.
     await prisma.user.update({
       where: { id: user.id },
       data: { lastSeenAt: new Date(now.getTime() - PRESENCE_ONLINE_MS - 1000) },
@@ -105,4 +105,4 @@ export async function POST(req: Request) {
   });
 }
 
-// requireAdmin import edilmiş ama GET'te getCurrentUser+rol kontrolü kullanıldı; lint için tutulmasın.
+// requireAdmin was imported but GET uses getCurrentUser + role check; do not keep it (lint).

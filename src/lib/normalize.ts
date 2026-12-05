@@ -1,9 +1,10 @@
 /**
- * Türkçe metin normalizasyonu ve adres/vergi no yardımcıları.
- * ERP (muhasebe yazılımı) kökenli eşleştirme ve arama için kullanılır; saf fonksiyonlardır.
+ * Turkish text normalization and address/tax-number helpers.
+ * Used for ERP (accounting software) matching and search; pure functions.
+ * The province list itself is official Turkish data and stays as is.
  */
 
-/** Başlık metnini karşılaştırma için sadeleştirir: "Vadesi Geçen (gün)" -> "VADESIGECENGUN" */
+/** Simplifies a header for comparison: "Overdue (days)" -> "OVERDUEDAYS" */
 export function asciiKey(s: string): string {
   return s
     .toLocaleUpperCase("tr-TR")
@@ -12,7 +13,7 @@ export function asciiKey(s: string): string {
     .replace(/[^A-Z0-9]/g, "");
 }
 
-/** Ünvanı karşılaştırma için normalleştirir (büyük harf, noktalama yok, tek boşluk) */
+/** Normalizes a company title for comparison (uppercase, no punctuation, single spaces) */
 export function normalizeName(s: string): string {
   return s
     .normalize("NFD")
@@ -26,13 +27,13 @@ export function normalizeName(s: string): string {
     .trim();
 }
 
-/** Telefonun son 10 hanesi (eşleştirme için), yoksa null */
+/** Last 10 digits of a phone (for matching), or null */
 export function phoneKey(s: string | null | undefined): string | null {
   const d = (s ?? "").replace(/\D/g, "");
   return d.length >= 10 ? d.slice(-10) : null;
 }
 
-/** Vergi No / TCKN: sayıya çevrilmişse baştaki 0 düşer, 9 haneli VKN'yi 10 haneye tamamlar */
+/** Tax no / TCKN: leading zeros drop when parsed as a number; pads 9-digit IDs to 10 */
 export function normalizeTaxNo(v: string | number | null): string | null {
   if (v === null) return null;
   let s = typeof v === "number" ? String(Math.round(v)) : v.trim();
@@ -42,7 +43,7 @@ export function normalizeTaxNo(v: string | number | null): string | null {
   return s;
 }
 
-/** "05.03.2025" ya da Excel seri tarihini Istanbul öğlen saatine çevirir */
+/** "05.03.2025" or an Excel serial date → that day's Istanbul noon */
 export function parseTrDate(v: string | number | Date | null): Date | null | "invalid" {
   if (v === null) return null;
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? "invalid" : v;
@@ -69,7 +70,7 @@ const PROVINCE_BY_KEY = new Map<string, string>(PROVINCES.map((p) => [asciiKey(p
 for (const [alias, p] of [["AFYON", "Afyonkarahisar"], ["ICEL", "Mersin"], ["URFA", "Şanlıurfa"], ["MARAS", "Kahramanmaraş"], ["ANTEP", "Gaziantep"]] as const)
   PROVINCE_BY_KEY.set(alias, p);
 
-/** Adresin sonundan geriye doğru bakarak il adını bulur ("... SÖKE/AYDIN" -> "Aydın") */
+/** Finds the province name by scanning an address backwards ("... SÖKE/AYDIN" -> "Aydın") */
 export function cityFromAddress(addr: string | null): string | null {
   if (!addr) return null;
   const tokens = addr.split(/[\s/\\,.\-–()]+/).map(asciiKey).filter(Boolean);

@@ -13,13 +13,13 @@ const MAX = 2000;
 const OPEN_POLL_MS = 3000;
 const CLOSED_POLL_MS = 20000;
 const SUGGESTIONS = [
-  "Bir müşterinin geçmiş alışverişlerini nerede görürüm?",
-  "Son 6 ayda en çok hangi ürünleri sattık?",
-  "Bu ay en çok alış yaptığımız tedarikçi kim?",
+  "Where can I see a customer's past purchases?",
+  "Which products did we sell the most in the last 6 months?",
+  "Which supplier did we buy from the most this month?",
 ];
 
 function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+  return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 }
 
 export function ChatBubble({ user }: { user: { id: string; name: string } }) {
@@ -49,7 +49,7 @@ export function ChatBubble({ user }: { user: { id: string; name: string } }) {
       setMessages(data.messages);
       setLoaded(true);
     } catch {
-      /* ağ hatası */
+      /* network error */
     }
   }, []);
 
@@ -84,7 +84,7 @@ export function ChatBubble({ user }: { user: { id: string; name: string } }) {
   async function submit(value = text) {
     const t = value.trim();
     if (sending || !t) return;
-    if (t.length > MAX) { setError(`Mesaj en fazla ${MAX} karakter olabilir.`); return; }
+    if (t.length > MAX) { setError(`Messages can be at most ${MAX} characters.`); return; }
     setSending(true);
     setError(null);
     try {
@@ -94,11 +94,11 @@ export function ChatBubble({ user }: { user: { id: string; name: string } }) {
         body: JSON.stringify({ text: t, page: pathname }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error ?? "Mesaj gönderilemedi."); return; }
+      if (!res.ok) { setError(data.error ?? "The message could not be sent."); return; }
       setText("");
       await load();
     } catch {
-      setError("Bağlantı hatası, mesaj gönderilemedi.");
+      setError("Connection error; the message could not be sent.");
     } finally {
       setSending(false);
     }
@@ -117,20 +117,20 @@ export function ChatBubble({ user }: { user: { id: string; name: string } }) {
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
             role="dialog"
-            aria-label="Satış Asistanı sohbet"
+            aria-label="Sales Assistant chat"
             className="fixed inset-x-2 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] top-16 z-50 flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl shadow-zinc-900/20 dark:border-zinc-800 dark:bg-zinc-900 sm:inset-x-auto sm:right-4 sm:top-auto sm:h-[34rem] sm:max-h-[calc(100vh-10rem)] sm:w-[24rem] lg:bottom-24 lg:right-6"
           >
             <header className="flex items-center gap-3 bg-gradient-to-br from-brand-500 to-brand-600 px-4 py-3 text-white">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/20"><Bot className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1 leading-tight">
-                <div className="text-sm font-semibold">Satış Asistanı</div>
-                <div className="text-[11px] text-white/80">Danışma ve yönlendirme · demo yanıtlar</div>
+                <div className="text-sm font-semibold">Sales Assistant</div>
+                <div className="text-[11px] text-white/80">Advice and guidance · demo replies</div>
               </div>
-              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 hover:bg-white/15" aria-label="Kapat"><X className="h-5 w-5" /></button>
+              <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 hover:bg-white/15" aria-label="Close"><X className="h-5 w-5" /></button>
             </header>
 
             <div ref={listRef} className="relative flex-1 space-y-3 overflow-y-auto bg-zinc-50 px-3 py-4 dark:bg-zinc-950/60">
-              <BotBubble text={`Merhaba ${user.name.split(" ")[0]}! Ben **Satış Asistanı**. Aradığınız sayfayı bulmanıza yardım edebilir, müşteri, satış, alış ve tedarikçi verileriyle ilgili sorularınızı yanıtlayabilirim. Bu bir demo olduğundan mesajlarınıza hazır yanıt veririm.`} />
+              <BotBubble text={`Hi ${user.name.split(" ")[0]}! I'm the **Sales Assistant**. I can help you find the page you're looking for and answer questions about customers, sales, purchases and suppliers. Since this is a demo, I reply with a canned response.`} />
               {loaded && messages.length === 0 && (
                 <div className="flex flex-wrap gap-2 pl-9">
                   {SUGGESTIONS.map((s) => (
@@ -167,11 +167,11 @@ export function ChatBubble({ user }: { user: { id: string; name: string } }) {
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
                   rows={1}
                   maxLength={MAX}
-                  placeholder="Mesaj yazın…"
+                  placeholder="Write a message…"
                   className="input max-h-32 min-h-[2.5rem] flex-1 resize-none text-base sm:text-sm"
-                  aria-label="Mesaj"
+                  aria-label="Message"
                 />
-                <button type="submit" disabled={!canSend} className="btn-primary h-10 w-10 shrink-0 rounded-xl p-0" aria-label="Gönder">
+                <button type="submit" disabled={!canSend} className="btn-primary h-10 w-10 shrink-0 rounded-xl p-0" aria-label="Send">
                   <Send className="h-4 w-4" />
                 </button>
               </div>
@@ -185,11 +185,11 @@ export function ChatBubble({ user }: { user: { id: string; name: string } }) {
         onClick={() => setOpen((o) => !o)}
         whileTap={{ scale: 0.92 }}
         className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-50 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-lg shadow-brand-500/40 ring-4 ring-white/60 transition hover:shadow-xl dark:ring-zinc-950/60 lg:bottom-6 lg:right-6"
-        aria-label={open ? "Sohbeti kapat" : "Satış Asistanı'na yaz"}
-        title="Satış Asistanı"
+        aria-label={open ? "Close chat" : "Write to the Sales Assistant"}
+        title="Sales Assistant"
       >
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
-        {unread && !open && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-red-500 dark:border-zinc-950" aria-label="Okunmamış yanıt" />}
+        {unread && !open && <span className="absolute right-0.5 top-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-red-500 dark:border-zinc-950" aria-label="Unread reply" />}
       </motion.button>
     </>
   );
@@ -215,13 +215,13 @@ function BotBubble({ text, time }: { text: string; time?: string }) {
               a: ({ href, children, ...props }) => (
                 <a href={href} {...props} target={href?.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">{children}</a>
               ),
-              img: ({ alt }) => <span className="text-xs text-zinc-400">[görsel: {alt}]</span>,
+              img: ({ alt }) => <span className="text-xs text-zinc-400">[image: {alt}]</span>,
             }}
           >
             {text}
           </ReactMarkdown>
         </div>
-        {time && <div className="text-[10px] text-zinc-400">Satış Asistanı · {time}</div>}
+        {time && <div className="text-[10px] text-zinc-400">Sales Assistant · {time}</div>}
       </div>
     </div>
   );

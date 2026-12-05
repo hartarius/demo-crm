@@ -1,7 +1,7 @@
 import { prisma } from "./db";
 import { randomToken, sha256 } from "./crypto";
 
-/** Yeni anahtar üretir. Düz metin yalnızca bir kez döner; veritabanında SHA-256 özeti saklanır. */
+/** Creates a new API key. The plaintext is returned only once; the database stores its SHA-256 digest. */
 export async function createApiKey(botId: string, label: string, createdById: string | null) {
   const secret = randomToken(32);
   const plain = `demo_${secret}`;

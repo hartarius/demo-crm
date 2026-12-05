@@ -1,7 +1,7 @@
 /**
- * Satış analizleri – SQL'de toplanır (indeksler: Sale[date], [currency,date], [customerId,date], [city]; SaleItem[productName]).
- * Ciro = KDV hariç net tutar. Para birimleri asla toplanmaz: her sorgu tek para birimine göre çalışır.
- * ERP'de artık bulunmayan (erpMissingSince dolu) belgeler hariç tutulur.
+ * Sales analytics – aggregated in SQL (indexes: Sale[date], [currency,date], [customerId,date], [city]; SaleItem[productName]).
+ * Revenue = net amount excluding VAT. Currencies are never summed: every query runs on a single currency.
+ * Documents no longer present in the ERP (erpMissingSince set) are excluded.
  */
 import "server-only";
 import { Prisma } from "@prisma/client";
@@ -15,8 +15,8 @@ const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(typeof v
 const where = (f: SalesFilter) => Prisma.sql`s."erpMissingSince" IS NULL AND s."currency" = ${f.currency} AND s."date" >= ${f.from} AND s."date" <= ${f.to}`;
 const MONTH = Prisma.sql`to_char(s."date" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM')`;
 const DAYSQL = Prisma.sql`(s."date" AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Istanbul')::date`;
-/** Eşleşmeyen müşteriler ham unvanıyla ayrı müşteri sayılır */
-export const CUSTOMER_KEY = Prisma.sql`COALESCE(s."customerId", 'ad:' || lower(regexp_replace(trim(s."customerName"), '\\s+', ' ', 'g')))`;
+/** Unmatched customers count as separate customers under their raw name */
+export const CUSTOMER_KEY = Prisma.sql`COALESCE(s."customerId", 'name:' || lower(regexp_replace(trim(s."customerName"), '\\s+', ' ', 'g')))`;
 const PRODUCT = Prisma.sql`regexp_replace(trim(i."productName"), '\\s+', ' ', 'g')`;
 
 export async function saleCurrencies(): Promise<{ currency: string; count: number }[]> {
@@ -47,10 +47,10 @@ export async function monthly(f: SalesFilter, customerKey?: string): Promise<Mon
   return rows.map((r) => ({ month: String(r.month), invoices: num(r.invoices), revenue: num(r.revenue), customers: num(r.customers) }));
 }
 
-// --- Ürünler -------------------------------------------------------------------------------------
+// --- Products -------------------------------------------------------------------------------------
 
 export type ProductMonthRow = { name: string; category: string | null; month: string; qty: number; revenue: number; invoices: number; lines: number };
-/** Ürün adı × kategori × ay (≈ birkaç bin satır). Aile sınıflandırması JS'de, sorgu anında yapılır. */
+/** Product name × category × month (≈ a few thousand rows). Family classification happens in JS, at query time. */
 export async function productMonthly(f: SalesFilter, customerKey?: string): Promise<ProductMonthRow[]> {
   const extra = customerKey ? Prisma.sql`AND ${CUSTOMER_KEY} = ${customerKey}` : Prisma.empty;
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
@@ -63,7 +63,7 @@ export async function productMonthly(f: SalesFilter, customerKey?: string): Prom
 }
 
 export type ProductRow = { name: string; category: string | null; cls: ProductClass; qty: number; revenue: number; invoices: number; lines: number; months: Record<string, { qty: number; revenue: number }> };
-/** Aynı ürün adını (farklı kategori yazımları dahil) tek satırda birleştirir */
+/** Merges the same product name (including different category spellings) into one row */
 export function aggregateProducts(rows: ProductMonthRow[]): ProductRow[] {
   const map = new Map<string, ProductRow>();
   for (const r of rows) {
@@ -76,7 +76,7 @@ export function aggregateProducts(rows: ProductMonthRow[]): ProductRow[] {
   }
   return [...map.values()];
 }
-export const isService = (p: { cls: ProductClass }) => p.cls.family === FAMILY.HIZMET;
+export const isService = (p: { cls: ProductClass }) => p.cls.family === FAMILY.SERVICE;
 
 export type GroupRow = { key: string; qty: number; revenue: number; invoices: number; products: number };
 export function groupBy(rows: ProductRow[], keyOf: (p: ProductRow) => string | null): GroupRow[] {
@@ -91,7 +91,7 @@ export function groupBy(rows: ProductRow[], keyOf: (p: ProductRow) => string | n
   return [...m.values()].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue);
 }
 
-// --- Müşteriler ----------------------------------------------------------------------------------
+// --- Customers ----------------------------------------------------------------------------------
 
 export type CustomerRow = {
   key: string; customerId: string | null; name: string; city: string | null; segment: string | null;
@@ -114,28 +114,28 @@ async function customerQuery(cond: Prisma.Sql): Promise<CustomerRow[]> {
 }
 export const customerRows = (f: SalesFilter, customerKey?: string) =>
   customerQuery(customerKey ? Prisma.sql`${where(f)} AND ${CUSTOMER_KEY} = ${customerKey}` : where(f));
-/** Tüm zamanlar (seçili para birimi) – sadık/kaybedilen müşteri hesabı için */
+/** All time (selected currency) – for the regular/lost customer calculations */
 export const customerRowsAllTime = (currency: string, until: Date, customerKey?: string) =>
   customerQuery(Prisma.sql`s."erpMissingSince" IS NULL AND s."currency" = ${currency} AND s."date" <= ${until} ${customerKey ? Prisma.sql`AND ${CUSTOMER_KEY} = ${customerKey}` : Prisma.empty}`);
 
-/** Bir müşterinin dönemdeki son faturaları */
+/** A customer's latest invoices in the period */
 export async function customerInvoices(f: SalesFilter, customerKey: string, take = 15) {
   const ids = await prisma.$queryRaw<{ id: string }[]>`SELECT s."id" FROM "Sale" s WHERE ${where(f)} AND ${CUSTOMER_KEY} = ${customerKey} ORDER BY s."date" DESC LIMIT ${take}`;
   if (!ids.length) return [];
   return prisma.sale.findMany({ where: { id: { in: ids.map((r) => r.id) } }, orderBy: { date: "desc" }, select: { id: true, date: true, documentNo: true, netAmount: true, totalAmount: true, _count: { select: { items: true } } } });
 }
 
-/** Ortalama alım aralığı (gün): farklı alım günleri arasındaki ortalama */
+/** Average purchase interval (days): mean of the distinct purchase days */
 export const avgInterval = (c: Pick<CustomerRow, "first" | "last" | "activeDays">) =>
   c.activeDays > 1 ? (c.last.getTime() - c.first.getTime()) / 86_400_000 / (c.activeDays - 1) : null;
 
 export const REGULAR_MIN_INVOICES = 3;
 export const REGULAR_MIN_MONTHS = 3;
-/** Dönem içinde en az 3 faturası olup en az 3 farklı ayda alım yapan müşteri "düzenli" sayılır */
+/** A customer with at least 3 invoices and purchases in at least 3 distinct months is "regular" */
 export const isRegular = (c: CustomerRow) => c.invoices >= REGULAR_MIN_INVOICES && c.activeMonths >= REGULAR_MIN_MONTHS;
 /**
- * Kaybedilen müşteri: geçmişte en az 3 farklı gün alım yapmış, ortalama aralığı ≤ 120 gün olan
- * ve son alımından bu yana max(90 gün, 2,5 × ortalama aralık) geçmiş müşteri.
+ * Lost customer: purchased on at least 3 distinct days in the past, with an average interval ≤ 120 days,
+ * and no purchase for max(90 days, 2.5 × average interval) since the last one.
  */
 export function lostInfo(c: CustomerRow, asOf: Date): { lost: boolean; interval: number | null; daysSince: number } {
   const interval = avgInterval(c);
@@ -146,7 +146,7 @@ export function lostInfo(c: CustomerRow, asOf: Date): { lost: boolean; interval:
 
 export async function customerSegments(f: SalesFilter): Promise<{ segment: string; invoices: number; revenue: number; customers: number }[]> {
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`
-    SELECT COALESCE(NULLIF(s."class1", ''), 'Sınıfsız') AS segment, count(*) AS invoices, COALESCE(sum(s."netAmount"),0) AS revenue, count(DISTINCT ${CUSTOMER_KEY}) AS customers
+    SELECT COALESCE(NULLIF(s."class1", ''), 'Uncategorized') AS segment, count(*) AS invoices, COALESCE(sum(s."netAmount"),0) AS revenue, count(DISTINCT ${CUSTOMER_KEY}) AS customers
     FROM "Sale" s WHERE ${where(f)} GROUP BY 1 ORDER BY 3 DESC`;
   return rows.map((r) => ({ segment: String(r.segment), invoices: num(r.invoices), revenue: num(r.revenue), customers: num(r.customers) }));
 }
@@ -176,7 +176,7 @@ export async function largestInvoices(f: SalesFilter, take = 10) {
   });
 }
 
-// --- Bölgeler ------------------------------------------------------------------------------------
+// --- Regions ------------------------------------------------------------------------------------
 
 export async function cityRows(f: SalesFilter): Promise<{ city: string | null; invoices: number; revenue: number; customers: number }[]> {
   const rows = await prisma.$queryRaw<Record<string, unknown>[]>`

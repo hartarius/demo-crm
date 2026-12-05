@@ -1,6 +1,6 @@
 /**
- * Markdown içindeki GFM tablolarını bulur ve sayısal sütunu olanları grafiğe uygun veriye çevirir.
- * Saf fonksiyonlar; hem sunucuda hem testlerde kullanılır.
+ * Finds GFM tables inside Markdown and turns the ones with numeric columns into chart-ready data.
+ * Pure functions; used both on the server and in tests.
  */
 import { parseLocaleNumber } from "./format";
 
@@ -75,7 +75,7 @@ export function stripInline(s: string): string {
     .trim();
 }
 
-const EMPTY = new Set(["", "—", "–", "-", "n/a", "yok", "?", "erişim yok"]);
+const EMPTY = new Set(["", "—", "–", "-", "n/a", "none", "yok", "?", "no data", "erişim yok"]);
 const UNIT_RE = /^(%)?\s*([-+]?[\d.,]+)\s*(%|sn|s|ms|kb|mb|gb|tl|₺|try|kg|ton|adet|gün|gun|saat|lt|l|mm|cm|m|km|puan|x)?$/i;
 
 export function parseCellNumber(raw: string): { value: number; unit: string } | null {
@@ -91,7 +91,7 @@ function isEmptyCell(raw: string) {
   return EMPTY.has(stripInline(raw).toLocaleLowerCase("tr-TR"));
 }
 
-const INDEX_HEADERS = new Set(["#", "no", "no.", "sıra", "sira", "id", "nr"]);
+const INDEX_HEADERS = new Set(["#", "no", "no.", "row", "sıra", "sira", "id", "nr"]);
 
 function isIndexColumn(header: string, values: (number | null)[]) {
   if (INDEX_HEADERS.has(header.toLocaleLowerCase("tr-TR"))) return true;
@@ -121,7 +121,7 @@ export function tableToChart(t: ParsedTable, index: number): ChartTable | null {
   }
   if (numericCols.length === 0) return null;
 
-  // Etiket sütunu: sayısal olmayan ve en çok farklı değere sahip sütun
+  // Label column: a non-numeric column with the most distinct values
   let textCols = [...Array(cols).keys()].filter((c) => !numericCols.includes(c) && !indexCols.includes(c));
   if (textCols.length === 0) textCols = indexCols;
   let labelCol = -1;
@@ -129,10 +129,10 @@ export function tableToChart(t: ParsedTable, index: number): ChartTable | null {
   const distinctOf = (c: number) => new Set(t.rows.map((r) => stripInline(r[c]))).size;
   const maxDistinct = Math.max(0, ...textCols.map(distinctOf));
   for (const c of textCols) {
-    // en çok farklı değere yakın olan ilk (soldaki) sütunu tercih et
+    // prefer the first (leftmost) column close to the most distinct values
     if (distinctOf(c) >= maxDistinct * 0.85) { labelCol = c; best = distinctOf(c); break; }
   }
-  // Etiketler hâlâ tekrar ediyorsa ikinci bir değişken sütunu ekle (örn. masaüstü/mobil)
+  // If labels still repeat, add a second varying column (e.g. desktop/mobile)
   const extraCols: number[] = [];
   if (labelCol >= 0 && best < t.rows.length) {
     for (const c of textCols) {
@@ -155,10 +155,10 @@ export function tableToChart(t: ParsedTable, index: number): ChartTable | null {
   const looksTemporal = labels.every((l) => /^\d{1,4}[./-]\d{1,2}([./-]\d{1,4})?/.test(l) || /^(\d{4})$/.test(l));
 
   return {
-    id: `tablo-${index + 1}`,
-    title: t.heading ? t.heading : `Tablo ${index + 1}`,
-    labelHeader: labelCol >= 0 ? t.headers[labelCol] : "Satır",
-    series: numericCols.map((c) => ({ key: `s${c}`, label: t.headers[c] || `Sütun ${c + 1}` })),
+    id: `table-${index + 1}`,
+    title: t.heading ? t.heading : `Table ${index + 1}`,
+    labelHeader: labelCol >= 0 ? t.headers[labelCol] : "Row",
+    series: numericCols.map((c) => ({ key: `s${c}`, label: t.headers[c] || `Column ${c + 1}` })),
     data,
     kind: looksTemporal ? "line" : "bar",
     unit: units,

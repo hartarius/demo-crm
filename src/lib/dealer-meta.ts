@@ -1,11 +1,11 @@
-/** Bayi haritası için istemci tarafında da kullanılan saf tanımlar */
+/** Pure definitions also used client-side by the dealer map */
 export const GEO_ACCURACY: Record<string, { label: string; color: string; hint: string }> = {
-  exact: { label: "Kesin", color: "#16a34a", hint: "Google Haritalar'da işletme kaydıyla doğrulandı" },
-  probable: { label: "Olası", color: "#2563eb", hint: "Google Haritalar'da olası eşleşme" },
-  approximate: { label: "Yaklaşık", color: "#f59e0b", hint: "Adresten bulundu (mahalle/sokak düzeyi)" },
-  city: { label: "İlçe merkezi", color: "#9333ea", hint: "Yalnızca ilçe/il merkezi biliniyor" },
-  manual: { label: "Elle seçildi", color: "#4f46e5", hint: "Haritadan elle işaretlendi" },
-  none: { label: "Konum yok", color: "#71717a", hint: "Konum bilinmiyor" },
+  exact: { label: "Exact", color: "#16a34a", hint: "Verified against the business listing on Google Maps" },
+  probable: { label: "Probable", color: "#2563eb", hint: "Likely match on Google Maps" },
+  approximate: { label: "Approximate", color: "#f59e0b", hint: "Found from the address (neighborhood/street level)" },
+  city: { label: "City center", color: "#9333ea", hint: "Only the district/province center is known" },
+  manual: { label: "Picked manually", color: "#4f46e5", hint: "Marked manually on the map" },
+  none: { label: "No location", color: "#71717a", hint: "Location unknown" },
 };
 
 export function accuracyMeta(a: string | null | undefined) {
@@ -30,7 +30,7 @@ export type DealerDTO = {
   customer: { id: string; name: string; count: number; total: number; last: string | null } | null;
 };
 
-/** Türkçe duyarlı arama anahtarı (istemci) */
+/** Turkish-diacritics-insensitive search key (client) — province names remain Turkish */
 export function foldTr(s: string | null | undefined): string {
   return (s ?? "")
     .toLocaleLowerCase("tr-TR")
