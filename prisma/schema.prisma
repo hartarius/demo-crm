@@ -1,0 +1,484 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+}
+
+enum JobStatus {
+  TEKLIF
+  SIPARIS
+  URETIMDE
+  TESLIM_EDILDI
+  IPTAL
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(MANAGER)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLoginAt  DateTime?
+  lastSeenAt   DateTime? // canlı varlık: son heartbeat (Europe/Istanbul mutlak)
+  sessions     Session[]
+
+  customersCreated  Customer[]         @relation("CustomerCreatedBy")
+  customersUpdated  Customer[]         @relation("CustomerUpdatedBy")
+  jobsCreated       Job[]              @relation("JobCreatedBy")
+  jobsUpdated       Job[]              @relation("JobUpdatedBy")
+  apiKeysCreated    ApiKey[]
+  suppliersUpdated  Supplier[]         @relation("SupplierUpdatedBy")
+  erpImports        ErpImport[]
+  chatConversations ChatConversation[]
+}
+
+model Session {
+  id        String   @id // SHA-256 of the cookie token
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  userAgent String?
+
+  @@index([userId])
+}
+
+model Bot {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  color       String   @default("#4f46e5")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  apiKeys     ApiKey[]
+  reports     Report[]
+}
+
+model ApiKey {
+  id          String    @id @default(cuid())
+  botId       String
+  bot         Bot       @relation(fields: [botId], references: [id], onDelete: Cascade)
+  label       String
+  prefix      String // first chars shown in UI, e.g. demo_ab12cd
+  keyHash     String    @unique // SHA-256 of the full key
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  createdById String?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  reports     Report[]
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  botId      String
+  bot        Bot      @relation(fields: [botId], references: [id], onDelete: Cascade)
+  apiKeyId   String?
+  apiKey     ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  externalId String? // optional bot-side id; same (bot, externalId) updates the report
+  title      String
+  body       String
+  tags       String[]
+  reportDate DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([botId, externalId])
+  @@index([reportDate])
+  @@index([botId, reportDate])
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  companyName String
+  contactName String?
+  phones      String[]
+  emails      String[]
+  city        String?
+  source      String? // nereden tanıyoruz
+  notes       String? // hakkında notlar
+  isSample    Boolean  @default(false) // örnek/deneme verisi; demo reset her gece yeniler
+  importBatch String? // ileride toplu içe aktarma (CSV/Excel) için parti kimliği
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String?
+  createdBy   User?    @relation("CustomerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById String?
+  updatedBy   User?    @relation("CustomerUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  jobs        Job[]
+
+  // --- ERP (muhasebe yazılımı) CARİ RAPORU alanları: yalnızca içe aktarıcı yazar, elle girilen alanlara dokunulmaz ---
+  erpKey            String?   @unique // eşleştirme anahtarı: kod varsa "kod:<kod>", yoksa "ad:<ad>|vkn:<vkn>|#<sıra>"
+  erpCode           String?   @unique // Müşteri Kodu (ERP "Kodu")
+  erpSource         String? // ERP yazılımı
+  erpName           String? // İsim/Ünvan
+  erpPhone          String?
+  erpPhone2         String?
+  erpEmail          String?
+  erpClass1         String?
+  erpClass2         String?
+  erpCurrency       String?
+  erpDebit          Decimal?  @db.Decimal(16, 2) // Borç Bakiyesi
+  erpCredit         Decimal?  @db.Decimal(16, 2) // Alacak Bakiyesi
+  erpCheque         Decimal?  @db.Decimal(16, 2) // Çek/Senet Bakiyesi
+  erpFixedDiscount  Decimal?  @db.Decimal(8, 2) // Sabit İskonto (%)
+  erpLastCollection DateTime? // Son Tahsilat
+  erpAddress        String?
+  erpOtherContact   String? // Diğer İletişim
+  erpTaxOffice      String?
+  erpTaxNo          String? // Vergi No / TCKN
+  erpTurnover       Decimal?  @db.Decimal(16, 2) // Cirosu
+  erpRegisteredAt   DateTime? // Kayıt
+  erpNotes          String? // Not (ERP)
+  erpDueDays        Int? // Vade (gün)
+  erpOverdueDays    Int? // Vadesi Geçen (gün)
+  erpOverdueBalance Decimal?  @db.Decimal(16, 2) // Vadesi Geçmiş Bakiye
+  erpContact        String? // Yetkili
+  erpPriceList      String? // Fiyat Listesi
+  erpRaw            Json? // satırın ham hali (tüm sütunlar)
+  erpSyncedAt       DateTime? // bu kaydın son ERP aktarımı
+  erpMissingSince   DateTime? // son tam aktarımda dosyada yoktu
+  sales             Sale[]
+  dealers           Dealer[]
+
+  @@index([companyName])
+  @@index([erpClass1])
+  @@index([erpTaxNo])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  date        DateTime
+  product     String
+  quantity    Int       @default(1)
+  amount      Decimal?  @db.Decimal(14, 2) // TRY
+  status      JobStatus @default(TEKLIF)
+  note        String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdById String?
+  createdBy   User?     @relation("JobCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById String?
+  updatedBy   User?     @relation("JobUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([customerId, date])
+}
+
+model Supplier {
+  id          String   @id @default(cuid())
+  name        String
+  notes       String? // yöneticilerin elle yazdığı notlar (ERP aktarımı dokunmaz)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+  updatedBy   User?    @relation("SupplierUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  // --- ERP (muhasebe yazılımı) CARİ RAPORU alanları: yalnızca içe aktarıcı yazar, elle girilen alanlara dokunulmaz ---
+  erpKey            String?   @unique // eşleştirme anahtarı: kod varsa "kod:<kod>", yoksa "ad:<ad>|vkn:<vkn>|#<sıra>"
+  erpCode           String?   @unique // Müşteri Kodu (ERP "Kodu")
+  erpSource         String? // ERP yazılımı
+  erpName           String? // İsim/Ünvan
+  erpPhone          String?
+  erpPhone2         String?
+  erpEmail          String?
+  erpClass1         String?
+  erpClass2         String?
+  erpCurrency       String?
+  erpDebit          Decimal?  @db.Decimal(16, 2) // Borç Bakiyesi
+  erpCredit         Decimal?  @db.Decimal(16, 2) // Alacak Bakiyesi
+  erpCheque         Decimal?  @db.Decimal(16, 2) // Çek/Senet Bakiyesi
+  erpFixedDiscount  Decimal?  @db.Decimal(8, 2) // Sabit İskonto (%)
+  erpLastCollection DateTime? // Son Tahsilat
+  erpAddress        String?
+  erpOtherContact   String? // Diğer İletişim
+  erpTaxOffice      String?
+  erpTaxNo          String? // Vergi No / TCKN
+  erpTurnover       Decimal?  @db.Decimal(16, 2) // Cirosu
+  erpRegisteredAt   DateTime? // Kayıt
+  erpNotes          String? // Not (ERP)
+  erpDueDays        Int? // Vade (gün)
+  erpOverdueDays    Int? // Vadesi Geçen (gün)
+  erpOverdueBalance Decimal?  @db.Decimal(16, 2) // Vadesi Geçmiş Bakiye
+  erpContact        String? // Yetkili
+  erpPriceList      String? // Fiyat Listesi
+  erpRaw            Json? // satırın ham hali (tüm sütunlar)
+  erpSyncedAt       DateTime? // bu kaydın son ERP aktarımı
+  erpMissingSince   DateTime? // son tam aktarımda dosyada yoktu
+
+  purchases Purchase[]
+
+  @@index([name])
+  @@index([erpClass1])
+  @@index([erpTaxNo])
+}
+
+enum ErpKind {
+  MUSTERI
+  TEDARIKCI
+  ALIS
+  SATIS
+}
+
+/// Her ERP içe aktarma çalışmasının kaydı
+model ErpImport {
+  id         String    @id @default(cuid())
+  kind       ErpKind
+  fileName   String
+  reportDate DateTime? // dosyadaki rapor tarihi
+  rows       Int
+  created    Int
+  updated    Int
+  unchanged  Int
+  linked     Int // elle girilmiş müşteriyle eşleştirilen
+  missing    Int // önceki aktarımda olup bu dosyada olmayan
+  skipped    Int
+  issues     Json? // veri kalitesi notları
+  createdAt  DateTime  @default(now())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([kind, createdAt])
+}
+
+/// ERP Alışlar (ALIŞ RAPORU, belge düzeyi). Tutarlar belgenin kendi para biriminde; para birimleri asla toplanmaz.
+model Purchase {
+  id              String         @id @default(cuid())
+  erpKey          String         @unique // belge no + tarih + tedarikçi (ad|vkn) + sıra
+  supplierId      String?
+  supplier        Supplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  supplierMatch   String? // "ad+vkn" | "vkn" | "ad" | null (eşleşmedi)
+  supplierName    String // dosyadaki unvan (eşleşmese de saklanır)
+  supplierTaxNo   String?
+  supplierCode    String? // Müşteri Kodu
+  date            DateTime
+  dueDate         DateTime? // Vade
+  documentNo      String?
+  status          String? // Durumu (ör. Faturalaşmış)
+  isReturn        Boolean        @default(false) // iade (not/durumdan anlaşılan)
+  createdByErp    String? // Kullanıcı (ERP'te belgeyi giren)
+  warehouse       String? // Depo
+  expenseType     String? // Masraf
+  currency        String         @default("TL")
+  exchangeRate    Decimal?       @db.Decimal(16, 6) // Kur
+  grossAmount     Decimal?       @db.Decimal(18, 4) // Tutar
+  discount        Decimal?       @db.Decimal(18, 4) // İndirim
+  netAmount       Decimal?       @db.Decimal(18, 4) // Net
+  vatAmount       Decimal?       @db.Decimal(18, 4) // KDV
+  totalAmount     Decimal?       @db.Decimal(18, 4) // TOPLAM
+  erpNotes        String? // Not
+  notes           String? // elle girilen not (aktarım dokunmaz)
+  erpRaw          Json?
+  erpSyncedAt     DateTime?
+  erpMissingSince DateTime? // dosyanın dönemindeyken artık raporda yoksa işaretlenir (silinmez)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  items           PurchaseItem[]
+
+  @@index([date])
+  @@index([supplierId, date])
+  @@index([currency])
+}
+
+/// Alış belgesinin kalemleri (ALIŞ RAPORU, satır düzeyi). Her aktarımda belgenin kalemleri yeniden yazılır.
+model PurchaseItem {
+  id          String   @id @default(cuid())
+  purchaseId  String
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  line        Int
+  productName String // Ürün
+  description String? // Satır Açıklaması
+  productCode String? // Kod
+  brand       String?
+  category    String?
+  warehouse   String?
+  quantity    Decimal? @db.Decimal(16, 4)
+  unit        String?
+  unitPrice   Decimal? @db.Decimal(16, 4) // Fiyat
+  grossAmount Decimal? @db.Decimal(18, 4) // Tutar
+  discount    Decimal? @db.Decimal(18, 4)
+  netAmount   Decimal? @db.Decimal(18, 4)
+  vatRate     Decimal? @db.Decimal(6, 2) // KDV(%)
+  vatAmount   Decimal? @db.Decimal(18, 4)
+  total       Decimal? @db.Decimal(18, 4) // TOPLAM
+  erpRaw      Json?
+
+  @@unique([purchaseId, line])
+}
+
+/// ERP Satışlar (SATIŞ RAPORU, belge düzeyi: "İşlem bazında"). Tutarlar belgenin kendi para biriminde; para birimleri asla toplanmaz.
+model Sale {
+  id              String     @id @default(cuid())
+  erpKey          String     @unique // belge no + tarih + müşteri (ad|vkn) + sıra
+  customerId      String?
+  customer        Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerMatch   String? // "kod" | "ad+vkn" | "vkn" | "ad" | null (eşleşmedi)
+  customerName    String // dosyadaki unvan (eşleşmese de saklanır)
+  taxNo           String? // dosyadaki vergi no (eşleşmese de saklanır)
+  customerCode    String? // Müşteri Kodu
+  customerEmail   String?
+  customerPhone   String?
+  address         String?
+  shipAddress     String? // Sevk Adresi
+  city            String? // adresten (yoksa müşteri kartından) çıkarılan il
+  class1          String? // Sınıf1 (BAYİ, PERAKENDE …)
+  class2          String?
+  date            DateTime
+  dueDate         DateTime? // Vade
+  shipDate        DateTime? // Sevk
+  orderNo         String? // Sipariş No
+  orderDate       DateTime? // Sipariş Tarihi
+  documentNo      String?
+  status          String? // Durum (ör. Faturalaşmış)
+  source          String? // Kaynak
+  cargo           String? // Kargo
+  isReturn        Boolean    @default(false)
+  createdByErp    String? // Kullanıcı (ERP'te belgeyi giren)
+  warehouse       String?
+  currency        String     @default("TL")
+  exchangeRate    Decimal?   @db.Decimal(16, 6) // Kur
+  costAmount      Decimal?   @db.Decimal(18, 4) // Alış Fiyatı (çoğunlukla boş)
+  grossAmount     Decimal?   @db.Decimal(18, 4) // Tutar
+  discount        Decimal?   @db.Decimal(18, 4) // İndirim
+  netAmount       Decimal?   @db.Decimal(18, 4) // Net
+  vatAmount       Decimal?   @db.Decimal(18, 4) // KDV
+  totalAmount     Decimal?   @db.Decimal(18, 4) // TOPLAM
+  erpNotes        String? // Not
+  notes           String? // elle girilen not (aktarım dokunmaz)
+  erpRaw          Json?
+  erpSyncedAt     DateTime?
+  erpMissingSince DateTime? // dosyanın dönemindeyken artık raporda yoksa işaretlenir (silinmez)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  items           SaleItem[]
+
+  @@index([date])
+  @@index([customerId, date])
+  @@index([currency, date])
+  @@index([city])
+}
+
+/// Satış belgesinin kalemleri (SATIŞ RAPORU, "Ürün bazında"). Her aktarımda belgenin kalemleri bütün olarak yeniden yazılır.
+model SaleItem {
+  id           String   @id @default(cuid())
+  saleId       String
+  sale         Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  line         Int
+  productName  String // Ürün
+  description  String? // Satır Açıklaması
+  productCode  String? // Kod
+  brand        String? // Marka
+  category     String? // Kategori
+  gtip         String?
+  warehouse    String?
+  quantity     Decimal? @db.Decimal(16, 4)
+  unit         String?
+  unitPrice    Decimal? @db.Decimal(16, 4) // Satış Fiyatı
+  costPrice    Decimal? @db.Decimal(16, 4) // Alış Fiyatı (çoğunlukla boş)
+  grossAmount  Decimal? @db.Decimal(18, 4) // Tutar
+  discountRate Decimal? @db.Decimal(8, 4) // İndirim(%)
+  discount     Decimal? @db.Decimal(18, 4)
+  netAmount    Decimal? @db.Decimal(18, 4)
+  vatRate      Decimal? @db.Decimal(6, 2) // KDV(%)
+  vatAmount    Decimal? @db.Decimal(18, 4)
+  total        Decimal? @db.Decimal(18, 4) // TOPLAM
+  erpRaw       Json?
+
+  @@unique([saleId, line])
+  @@index([productName])
+}
+
+/// Sağ alttaki "CRM botu" sohbet baloncuğu: kullanıcı başına bir konuşma.
+model ChatConversation {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userName  String // mesaj anındaki kullanıcı adı (bot tarafı için)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  ChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+/// role: "user" (CRM kullanıcısı) | "bot" (CRM botu yanıtı)
+/// deliveryStatus (yalnızca user mesajları): "queued" (bildirim bekliyor) | "pending" (webhook gönderiliyor) | "sent" (e-posta/webhook iletildi) | "failed"
+model ChatMessage {
+  id             String           @id @default(cuid())
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  text           String
+  page           String?
+  deliveryStatus String?
+  deliveryError  String?
+  createdAt      DateTime         @default(now())
+  attachments    ChatAttachment[]
+
+  @@index([conversationId, createdAt])
+  @@index([role, createdAt])
+}
+
+/// Sohbet dosya eki. İçerik CHAT_UPLOAD_DIR altında storageKey ile tutulur (DB'de değil).
+model ChatAttachment {
+  id           String      @id @default(cuid())
+  messageId    String
+  message      ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  storageKey   String      @unique // rastgele, tahmin edilemez dosya adı
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime    @default(now())
+
+  @@index([messageId])
+}
+
+// --- Bayiler (harita) ---
+model Dealer {
+  id            String    @id @default(cuid())
+  importKey     String?   @unique // içe aktarma anahtarı (ör. "bayi:12")
+  name          String // kısa ad (Excel "Bayi" / sayfa adı)
+  title         String? // ünvan
+  city          String?
+  district      String?
+  address       String?
+  phone         String?
+  contact       String? // yetkili
+  lat           Float?
+  lng           Float?
+  geoSource     String? // "google-maps" | "nominatim" | "elle" | "il-merkezi" …
+  geoAccuracy   String? // "exact" | "probable" | "approximate" | "city" | "none"
+  mapsUrl       String?
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerMatch String? // "telefon" | "ad" | "elle" …
+  notes         String?
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([city])
+  @@index([customerId])
+}
+
+model LoginAttempt {
+  key          String    @id // email|ip
+  count        Int       @default(0)
+  firstAt      DateTime  @default(now())
+  blockedUntil DateTime?
+}

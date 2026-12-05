@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+.dark { color-scheme: dark; }
+
+body { @apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-zinc-200/80 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900/70; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-brand-500 text-white shadow-sm shadow-brand-500/30 hover:bg-brand-600; }
+  .btn-secondary { @apply btn border border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700; }
+  .btn-ghost { @apply btn text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800; }
+  .btn-danger { @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300; }
+  .input { @apply w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none ring-brand-500/30 transition placeholder:text-zinc-400 focus:border-brand-400 focus:ring-4 dark:border-zinc-700 dark:bg-zinc-900; }
+  .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .page-title { @apply text-2xl font-semibold tracking-tight sm:text-3xl; }
+}
+
+/* Markdown içeriği */
+.md-body table { @apply my-4 block w-full overflow-x-auto text-sm; }
+.md-body th { @apply whitespace-nowrap bg-zinc-100 dark:bg-zinc-800; }
+.md-body td, .md-body th { @apply border border-zinc-200 px-3 py-1.5 align-top dark:border-zinc-700; }
+.md-body tr:nth-child(even) td { @apply bg-zinc-50/60 dark:bg-zinc-800/30; }
+
+/* Dar ekranda Leaflet yakınlaştırma düğmeleri açılan bayi kartının (popup) üstüne biniyordu;
+   dokunmatik ekranda iki parmakla yakınlaştırma zaten var. */
+@media (max-width: 639px) {
+  .leaflet-control-zoom { display: none; }
+}
+
+/* Bayiler: karo sunucusuz temsili Türkiye haritası */
+.dealer-map { font-family: inherit; }
+.dealer-map .il-path { cursor: pointer; transition: fill .25s ease, stroke .2s ease, stroke-width .2s ease; animation: il-in .7s cubic-bezier(.22,1,.36,1) both; }
+@keyframes il-in { from { opacity: 0; } to { opacity: 1; } }
+.dealer-map .il-label { pointer-events: none; }
+.dealer-map .il-label > * { animation: il-label-in .6s ease-out .55s both; }
+@keyframes il-label-in { from { opacity: 0; } to { opacity: 1; } }
+.dealer-map .il-label span {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: 9.5px; font-weight: 500; letter-spacing: .01em; color: #a1a1aa;
+  text-shadow: 0 0 3px #09090b, 0 0 2px #09090b;
+}
+.dealer-map .il-label.il-has span { color: #fafafa; font-weight: 600; font-size: 10.5px; }
+.dealer-map .il-label.il-active span { color: #ffc9a8; }
+.dealer-map .il-label b {
+  position: absolute; transform: translate(-50%, 6px); font-size: 9px; line-height: 13px; min-width: 15px; padding: 0 4px;
+  text-align: center; border-radius: 999px; background: rgba(9,9,11,.75); color: #ffa371; font-weight: 700;
+}
+.dealer-map.il-z-lo .il-label:not(.il-has) span { display: none; }
+.dealer-map.il-z-lo .il-label.il-has span { font-size: 9.5px; }
+.dealer-map.il-z-hi .il-label span { font-size: 12px; }
+.dealer-map .leaflet-tooltip.il-tip {
+  background: rgba(9,9,11,.92); color: #fafafa; border: 1px solid rgba(255,114,56,.45); border-radius: 10px;
+  padding: 4px 9px; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.45);
+}
+.dealer-map .leaflet-tooltip.il-tip::before { display: none; }
+.dealer-map .il-tip-n { margin-left: 6px; color: #ffa371; font-weight: 600; }
+.dealer-map .leaflet-bar a { background: rgba(24,24,27,.9); color: #e4e4e7; border-color: #3f3f46; }
+.dealer-map .leaflet-bar a:hover { background: #27272a; color: #ff7238; }
+.dealer-map .leaflet-bar { border-color: #3f3f46 !important; }
+.dealer-map path.leaflet-interactive:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .dealer-map .il-path, .dealer-map .il-label > * { animation: none; }
+}
+.dealer-map.il-z-xlo .il-label { display: none; }
+
+/* Telefonda dokunmaya uygun alanlar: en az 44px yükseklik, 16px yazı (iOS odaklanınca yakınlaştırmasın) */
+@media (max-width: 639px) {
+  .input { min-height: 2.75rem; font-size: 16px; }
+  .btn-primary, form .btn-secondary { min-height: 2.75rem; }
+}
